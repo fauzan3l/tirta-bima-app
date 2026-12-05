@@ -90,36 +90,38 @@ function toggleBerandaSheet(open) {
     if (!sheet || !overlay) return;
 
     if (open) {
-        sheet.classList.remove('translate-y-full');
+        sheet.classList.remove('translate-y-full', 'pointer-events-none');
         overlay.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     } else {
-        sheet.classList.add('translate-y-full');
+        sheet.classList.add('translate-y-full', 'pointer-events-none');
         overlay.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
     }
 }
 
-function initBerandaDrawer() {
-    const openBtn = document.getElementById('btn-open-sheet');
-    const closeBtn = document.getElementById('btn-close-sheet');
-    const overlay = document.getElementById('beranda-sheet-overlay');
-    const sheet = document.getElementById('beranda-bottom-sheet');
+window.toggleBerandaSheet = toggleBerandaSheet;
 
-    if (openBtn) {
-        openBtn.addEventListener('click', () => {
+function initBerandaDrawer() {
+    document.addEventListener('click', (e) => {
+        const openTrigger = e.target.closest('#btn-open-sheet');
+        if (openTrigger) {
+            e.preventDefault();
+            const sheet = document.getElementById('beranda-bottom-sheet');
             const isClosed = sheet && sheet.classList.contains('translate-y-full');
             toggleBerandaSheet(isClosed);
-        });
-    }
-    if (closeBtn) closeBtn.addEventListener('click', () => toggleBerandaSheet(false));
-    if (overlay) overlay.addEventListener('click', () => toggleBerandaSheet(false));
+            return;
+        }
 
-    if (sheet) {
-        sheet.querySelectorAll('a').forEach((link) => {
-            link.addEventListener('click', () => toggleBerandaSheet(false));
-        });
-    }
+        if (e.target.closest('#btn-close-sheet') || e.target.id === 'beranda-sheet-overlay') {
+            toggleBerandaSheet(false);
+            return;
+        }
+
+        if (e.target.closest('#beranda-bottom-sheet a')) {
+            toggleBerandaSheet(false);
+        }
+    });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') toggleBerandaSheet(false);

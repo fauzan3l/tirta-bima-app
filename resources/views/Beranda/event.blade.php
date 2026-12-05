@@ -12,7 +12,7 @@
     <link rel="icon" type="image/jpeg" href="{{ $logoUrl }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/beranda.css">
+    <link rel="stylesheet" href="/css/beranda.css?v={{ filemtime(public_path('css/beranda.css')) }}">
 </head>
 <body class="bg-slate-100 min-h-[100dvh] flex flex-col font-sans antialiased text-slate-800 pt-16 lg:pt-20 pb-20 lg:pb-0">
 
@@ -123,9 +123,9 @@
     </header>
 
     {{-- Overlay & Mobile Bottom Sheet (Naik dari Bawah saat Menu ditekan) --}}
-    <div id="beranda-sheet-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+    <div id="beranda-sheet-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[45] hidden lg:hidden"></div>
     <div id="beranda-bottom-sheet"
-        class="lg:hidden fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl border-t border-slate-200 shadow-2xl transform translate-y-full transition-transform duration-200 max-h-[82dvh] overflow-y-auto pb-6">
+        class="lg:hidden fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl border-t border-slate-200 shadow-2xl transform translate-y-full pointer-events-none transition-transform duration-200 max-h-[82dvh] overflow-y-auto pb-6">
         <div class="px-5 pt-3 pb-4 border-b border-slate-100">
             <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3"></div>
             <div class="flex items-center justify-between">
@@ -376,6 +376,6 @@
         </div>
     </footer>
 
-    <script src="/js/beranda.js"></script>
+    <script src="/js/beranda.js?v={{ filemtime(public_path('js/beranda.js')) }}"></script>
 </body>
 </html>

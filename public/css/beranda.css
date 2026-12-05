@@ -106,6 +106,9 @@ html {
 .mobile-dock-item {
     position: relative;
     transition: color 0.16s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
 }
 
 .mobile-dock-item.is-active {
