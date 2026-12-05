@@ -13,10 +13,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
+    private function encodeImageToDataUri(\Illuminate\Http\UploadedFile $file): string
+    {
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+        $binary = file_get_contents($file->getRealPath());
+        return 'data:' . $mime . ';base64,' . base64_encode($binary);
+    }
+
+    private function resolveFotoUrl(?string $foto): ?string
+    {
+        if (empty($foto)) {
+            return null;
+        }
+        return str_starts_with($foto, 'data:image/') ? $foto : asset($foto);
+    }
+
     public function index(Request $request)
     {
         $role = Auth::user()->role ?? 'murid';
@@ -54,6 +70,8 @@ class DashboardController extends Controller
                 ->whereIn('status', ['hadir', 'telat', 'HADIR', 'TELAT'])
                 ->count();
 
+            $beritas = Berita::orderByDesc('tanggal')->orderByDesc('id')->get();
+
             return view('dashboard/dashboard_admin', compact(
                 'athletes',
                 'coaches',
@@ -62,11 +80,12 @@ class DashboardController extends Controller
                 'hadirHariIni',
                 'selectedDate',
                 'formattedDate',
-                'events'
+                'events',
+                'beritas'
             ));
         } elseif ($role === 'pelatih') {
             $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
-            $isChampions   = $coachKelompok === 'Champions';
+            $isChampions   = true;
 
             $athletes = User::where('role', 'murid')
                 ->where('kelompok', $coachKelompok)
@@ -85,8 +104,8 @@ class DashboardController extends Controller
                 ->count();
 
             $dataAtlet = DataAtlet::where('kelompok', $coachKelompok)->orderByDesc('id')->get();
-            $programs  = $isChampions ? ProgramLatihan::orderByDesc('tanggal')->orderByDesc('id')->get() : collect();
-            $bestTimes = $isChampions ? BestTime::orderByDesc('tanggal')->orderByDesc('id')->get() : collect();
+            $programs  = ProgramLatihan::orderByDesc('tanggal')->orderByDesc('id')->get();
+            $bestTimes = BestTime::orderByDesc('tanggal')->orderByDesc('id')->get();
             $beritas   = Berita::orderByDesc('tanggal')->orderByDesc('id')->get();
 
             return view('dashboard/dashboard_pelatih', compact(
@@ -140,6 +159,13 @@ class DashboardController extends Controller
 
     public function storeDataAtlet(Request $request)
     {
+        if (!in_array(Auth::user()?->role, ['pelatih', 'admin'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Pelatih atau Admin.',
+            ], 403);
+        }
+
         $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
 
         $validated = $request->validate([
@@ -154,6 +180,7 @@ class DashboardController extends Controller
             'berat_badan'  => 'nullable|numeric',
             'sekolah'      => 'nullable|string|max:150',
             'kelas'        => 'nullable|string|max:50',
+            'foto'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $matchedUser = User::where('email', $validated['email'])->first();
@@ -162,15 +189,15 @@ class DashboardController extends Controller
             'user_id'      => $matchedUser?->id,
             'name'         => $validated['name'],
             'kelompok'     => $coachKelompok,
-            'nik'          => $validated['nik'],
-            'nisnas'       => $validated['nisnas'],
-            'ttl'          => $validated['ttl'],
-            'phone'        => $validated['phone'],
+            'nik'          => $validated['nik'] ?? null,
+            'nisnas'       => $validated['nisnas'] ?? null,
+            'ttl'          => $validated['ttl'] ?? null,
+            'phone'        => $validated['phone'] ?? null,
             'email'        => $validated['email'],
-            'tinggi_badan' => $validated['tinggi_badan'],
-            'berat_badan'  => $validated['berat_badan'],
-            'sekolah'      => $validated['sekolah'],
-            'kelas'        => $validated['kelas'],
+            'tinggi_badan' => $validated['tinggi_badan'] ?? null,
+            'berat_badan'  => $validated['berat_badan'] ?? null,
+            'sekolah'      => $validated['sekolah'] ?? null,
+            'kelas'        => $validated['kelas'] ?? null,
         ];
 
         $record = null;
@@ -189,6 +216,17 @@ class DashboardController extends Controller
             $record = DataAtlet::where('email', $validated['email'])->first();
         }
 
+        if ($request->hasFile('foto')) {
+            if ($record && !empty($record->foto) && str_starts_with($record->foto, 'uploads/data_atlet/')) {
+                $oldPath = public_path($record->foto);
+                if (File::exists($oldPath)) {
+                    File::delete($oldPath);
+                }
+            }
+
+            $payload['foto'] = $this->encodeImageToDataUri($request->file('foto'));
+        }
+
         if ($record) {
             $record->update($payload);
         } else {
@@ -199,11 +237,19 @@ class DashboardController extends Controller
             'success'    => true,
             'message'    => 'Data atlet berhasil disimpan ke tabel data_atlet.',
             'data_atlet' => $record,
+            'foto_url'   => $this->resolveFotoUrl($record->foto),
         ]);
     }
 
     public function deleteDataAtlet($id)
     {
+        if (!in_array(Auth::user()?->role, ['pelatih', 'admin'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Pelatih atau Admin.',
+            ], 403);
+        }
+
         $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
         $record = DataAtlet::where('id', $id)->where('kelompok', $coachKelompok)->first();
 
@@ -212,6 +258,13 @@ class DashboardController extends Controller
                 'success' => false,
                 'message' => 'Data atlet tidak ditemukan.',
             ], 404);
+        }
+
+        if (!empty($record->foto) && str_starts_with($record->foto, 'uploads/data_atlet/')) {
+            $fullPath = public_path($record->foto);
+            if (File::exists($fullPath)) {
+                File::delete($fullPath);
+            }
         }
 
         $record->delete();
@@ -224,8 +277,11 @@ class DashboardController extends Controller
 
     public function storeProgram(Request $request)
     {
-        if ((Auth::user()->kelompok ?? '') !== 'Champions') {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus pelatih Champions.'], 403);
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Pelatih atau Admin.'], 403);
         }
 
         $validated = $request->validate([
@@ -238,21 +294,15 @@ class DashboardController extends Controller
             'file_program' => 'required|file|mimes:pdf,xls,xlsx,doc,docx,jpg,jpeg,png|max:10240',
         ]);
 
-        $filePath = null;
         $fileName = null;
+        $fileMime = null;
+        $fileData = null;
 
         if ($request->hasFile('file_program')) {
             $file     = $request->file('file_program');
-            $fileName = $file->getClientOriginalName();
-            $safeName = time() . '_' . preg_replace('/[^A-Za-z0-9.\-_]/', '_', $fileName);
-
-            $destination = public_path('uploads/program_latihan');
-            if (!File::exists($destination)) {
-                File::makeDirectory($destination, 0755, true);
-            }
-
-            $file->move($destination, $safeName);
-            $filePath = '/uploads/program_latihan/' . $safeName;
+            $fileName = basename($file->getClientOriginalName());
+            $fileMime = $file->getMimeType() ?: 'application/octet-stream';
+            $fileData = base64_encode(file_get_contents($file->getRealPath()));
         }
 
         $program = ProgramLatihan::create([
@@ -262,21 +312,63 @@ class DashboardController extends Controller
             'target_event' => $validated['target_event'] ?? null,
             'alat'         => $validated['alat'] ?? null,
             'tanggal'      => $validated['tanggal'],
-            'file_path'    => $filePath,
+            'file_path'    => null,
             'file_name'    => $fileName,
+            'file_mime'    => $fileMime,
+            'file_data'    => $fileData,
         ]);
+
+        if ($fileData) {
+            $program->file_path = '/pelatih/program/' . $program->id . '/download';
+            $program->save();
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Program latihan dan file berhasil diupload.',
+            'message' => 'Program latihan dan file berhasil disimpan ke database.',
             'program' => $program,
         ]);
     }
 
+    public function downloadProgram($id)
+    {
+        $program = ProgramLatihan::find($id);
+        if (!$program) {
+            abort(404, 'Program latihan tidak ditemukan.');
+        }
+
+        $safeName = preg_replace('/[^A-Za-z0-9.\-_ ]/', '_', $program->file_name ?: ('program_' . $program->id));
+
+        if (!empty($program->file_data)) {
+            $binary = base64_decode($program->file_data, true);
+            if ($binary === false) {
+                abort(404, 'File program tidak valid.');
+            }
+            $mime = $program->file_mime ?: 'application/octet-stream';
+
+            return response($binary, 200, [
+                'Content-Type'        => $mime,
+                'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            ]);
+        }
+
+        if (!empty($program->file_path) && str_starts_with(ltrim($program->file_path, '/'), 'uploads/')) {
+            $fullPath = public_path(ltrim($program->file_path, '/'));
+            if (File::exists($fullPath)) {
+                return response()->file($fullPath);
+            }
+        }
+
+        abort(404, 'File program tidak tersedia.');
+    }
+
     public function deleteProgram($id)
     {
-        if ((Auth::user()->kelompok ?? '') !== 'Champions') {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus pelatih Champions.'], 403);
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Pelatih atau Admin.'], 403);
         }
 
         $program = ProgramLatihan::find($id);
@@ -288,7 +380,7 @@ class DashboardController extends Controller
             ], 404);
         }
 
-        if ($program->file_path) {
+        if ($program->file_path && str_starts_with(ltrim($program->file_path, '/'), 'uploads/')) {
             $fullPath = public_path(ltrim($program->file_path, '/'));
             if (File::exists($fullPath)) {
                 File::delete($fullPath);
@@ -305,8 +397,11 @@ class DashboardController extends Controller
 
     public function storeBestTime(Request $request)
     {
-        if ((Auth::user()->kelompok ?? '') !== 'Champions') {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus pelatih Champions.'], 403);
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Pelatih atau Admin.'], 403);
         }
 
         $validated = $request->validate([
@@ -329,8 +424,11 @@ class DashboardController extends Controller
 
     public function deleteBestTime($id)
     {
-        if ((Auth::user()->kelompok ?? '') !== 'Champions') {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus pelatih Champions.'], 403);
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Khusus Pelatih atau Admin.'], 403);
         }
 
         $bestTime = BestTime::find($id);
@@ -353,11 +451,10 @@ class DashboardController extends Controller
 public function storeEvent(Request $request)
     {
         $user = Auth::user();
-        $isAllowed = ($user->role ?? '') === 'admin'
-            || (($user->role ?? '') === 'pelatih' && ($user->kelompok ?? '') === 'Champions');
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
 
         if (!$isAllowed) {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin atau Pelatih Champions yang dapat menambah event.'], 403);
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin atau Pelatih yang dapat menambah event.'], 403);
         }
 
         $validated =$request->validate([
@@ -380,11 +477,10 @@ public function storeEvent(Request $request)
     public function deleteEvent($id)
     {
         $user = Auth::user();
-        $isAllowed = ($user->role ?? '') === 'admin'
-            || (($user->role ?? '') === 'pelatih' && ($user->kelompok ?? '') === 'Champions');
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
 
         if (!$isAllowed) {
-            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin atau Pelatih Champions yang dapat menghapus event.'], 403);
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin atau Pelatih yang dapat menghapus event.'], 403);
         }
 
         $event = Event::find($id);
@@ -418,21 +514,29 @@ public function storeEvent(Request $request)
             'kategori' => 'required|string|max:100',
             'isi'      => 'required|string',
             'tanggal'  => 'required|date',
+            'foto'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
+
+        $fotoData = null;
+        if ($request->hasFile('foto')) {
+            $fotoData = $this->encodeImageToDataUri($request->file('foto'));
+        }
 
         $berita = Berita::create([
             'user_id'  => $user->id,
             'judul'    => $validated['judul'],
             'kategori' => $validated['kategori'],
             'isi'      => $validated['isi'],
+            'foto'     => $fotoData,
             'penulis'  => $user->name ?? 'Pelatih Klub',
             'tanggal'  => $validated['tanggal'],
         ]);
 
         return response()->json([
-            'success' => true,
-            'message' => 'Berita berhasil dipublikasikan ke beranda.',
-            'berita'  => $berita,
+            'success'  => true,
+            'message'  => 'Berita berhasil dipublikasikan ke beranda.',
+            'berita'   => $berita,
+            'foto_url' => $this->resolveFotoUrl($berita->foto),
         ]);
     }
 
@@ -452,6 +556,13 @@ public function storeEvent(Request $request)
                 'success' => false,
                 'message' => 'Berita tidak ditemukan.',
             ], 404);
+        }
+
+        if (!empty($berita->foto) && str_starts_with($berita->foto, 'uploads/berita/')) {
+            $fullPath = public_path($berita->foto);
+            if (File::exists($fullPath)) {
+                File::delete($fullPath);
+            }
         }
 
         $berita->delete();
@@ -491,22 +602,14 @@ public function storeEvent(Request $request)
         }
 
         if ($request->hasFile('foto')) {
-            $uploadDir = public_path('uploads/profile');
-            if (!File::exists($uploadDir)) {
-                File::makeDirectory($uploadDir, 0755, true);
-            }
-
-            if (!empty($user->foto)) {
+            if (!empty($user->foto) && str_starts_with($user->foto, 'uploads/profile/')) {
                 $oldPath = public_path($user->foto);
                 if (File::exists($oldPath)) {
                     File::delete($oldPath);
                 }
             }
 
-            $file = $request->file('foto');
-            $filename = 'user_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
-            $user->foto = 'uploads/profile/' . $filename;
+            $user->foto = $this->encodeImageToDataUri($request->file('foto'));
         }
 
         $user->save();
@@ -519,7 +622,7 @@ public function storeEvent(Request $request)
                 'phone' => $user->phone,
                 'foto'  => $user->foto,
             ],
-            'foto_url' => $user->foto ? asset($user->foto) : null,
+            'foto_url' => $this->resolveFotoUrl($user->foto),
         ]);
     }
 }

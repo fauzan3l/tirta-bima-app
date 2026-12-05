@@ -1,5 +1,24 @@
 // public/js/pelatih-dashboard.js
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function escapeJsAttr(value) {
+    return escapeHtml(
+        String(value ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/\r/g, '')
+            .replace(/\n/g, ' ')
+    );
+}
+
 let currentActiveTab = 'beranda';
 
 const pelatihTabInfo = {
@@ -25,11 +44,11 @@ const pelatihTabInfo = {
     },
     'program-latihan': {
         title: 'Program Latihan',
-        subtitle: 'Upload file program & keterangan latihan khusus Champions'
+        subtitle: 'Upload file program & keterangan latihan mingguan atlet'
     },
     'best-time': {
         title: 'Best Time Atlet',
-        subtitle: 'Rekam dan pantau catatan waktu terbaik atlet Champions'
+        subtitle: 'Rekam dan pantau catatan waktu terbaik atlet bimbingan'
     }
 };
 
@@ -198,64 +217,97 @@ function tambahBarisKehadiranPelatih(nama, waktu, sesi, status) {
     });
 
     const badgeClass = (status === 'TELAT' || status === 'ALFA')
-        ? 'bg-red-50 text-red-700 border border-red-200'
+        ? 'bg-slate-100 text-red-600 border border-slate-200'
         : (status === 'IZIN' || status === 'SAKIT')
-        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-        : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        ? 'bg-slate-100 text-slate-600 border border-slate-200'
+        : 'bg-slate-100 text-[#0275d8] border border-slate-200';
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-        <td class="py-3 px-3 font-semibold text-slate-900">${nama}</td>
-        <td class="py-3 px-3 text-slate-500">${waktu}</td>
-        <td class="py-3 px-3">${sesi}</td>
-        <td class="py-3 px-3 text-center"><span class="px-2.5 py-1 rounded-full text-[10px] font-semibold border ${badgeClass}">${status}</span></td>
+        <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(nama)}</td>
+        <td class="py-3 px-3 text-slate-500">${escapeHtml(waktu)}</td>
+        <td class="py-3 px-3">${escapeHtml(sesi)}</td>
+        <td class="py-3 px-3 text-center"><span class="px-2.5 py-1 rounded-full text-[10px] font-semibold border ${badgeClass}">${escapeHtml(status)}</span></td>
     `;
     tbody.prepend(tr);
 }
 
-function renderRowDataAtlet(d) {
-    const safeName = (d.name || '').replace(/'/g, "\\'");
-    const safeNik = (d.nik || '').replace(/'/g, "\\'");
-    const safeNisnas = (d.nisnas || '').replace(/'/g, "\\'");
-    const safeTtl = (d.ttl || '').replace(/'/g, "\\'");
-    const safePhone = (d.phone || '').replace(/'/g, "\\'");
-    const safeEmail = (d.email || '').replace(/'/g, "\\'");
-    const safeTinggi = d.tinggi_badan ?? '';
-    const safeBerat = d.berat_badan ?? '';
-    const safeSekolah = (d.sekolah || '').replace(/'/g, "\\'");
-    const safeKelas = (d.kelas || '').replace(/'/g, "\\'");
+function renderRowDataAtlet(d, fotoUrl = null) {
+    const idNum = Number(d.id) || 0;
+    const resolvedFoto = fotoUrl || (d.foto ? (String(d.foto).startsWith('data:image/') ? d.foto : '/' + String(d.foto).replace(/^\/+/, '')) : '');
+    const initial = escapeHtml((d.name || 'A').trim().charAt(0).toUpperCase() || 'A');
+    const safeName = escapeJsAttr(d.name || '');
+    const safeNik = escapeJsAttr(d.nik || '');
+    const safeNisnas = escapeJsAttr(d.nisnas || '');
+    const safeTtl = escapeJsAttr(d.ttl || '');
+    const safePhone = escapeJsAttr(d.phone || '');
+    const safeEmail = escapeJsAttr(d.email || '');
+    const safeTinggi = escapeJsAttr(d.tinggi_badan ?? '');
+    const safeBerat = escapeJsAttr(d.berat_badan ?? '');
+    const safeSekolah = escapeJsAttr(d.sekolah || '');
+    const safeKelas = escapeJsAttr(d.kelas || '');
+
+    const avatarHtml = resolvedFoto
+        ? `<img src="${escapeHtml(resolvedFoto)}" alt="Foto ${escapeHtml(d.name || 'Atlet')}" class="w-full h-full object-cover">`
+        : `<span>${initial}</span>`;
 
     return `
-        <td class="py-3 px-3 font-semibold text-slate-900">${d.name || '-'}</td>
-        <td class="py-3 px-3 font-mono text-slate-600">${d.nik || '-'}</td>
-        <td class="py-3 px-3 font-mono text-slate-600">${d.nisnas || '-'}</td>
-        <td class="py-3 px-3 text-slate-600">${d.ttl || '-'}</td>
-        <td class="py-3 px-3 text-slate-600">${d.phone || '-'}</td>
-        <td class="py-3 px-3 text-slate-600">${d.email || '-'}</td>
-        <td class="py-3 px-3 text-center text-slate-700">${d.tinggi_badan ? d.tinggi_badan + ' cm' : '-'}</td>
-        <td class="py-3 px-3 text-center text-slate-700">${d.berat_badan ? d.berat_badan + ' kg' : '-'}</td>
-        <td class="py-3 px-3 text-slate-700">${d.sekolah || '-'}</td>
+        <td class="py-3 px-3 font-semibold text-slate-900">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] font-bold text-[#0b2447] shrink-0">
+                    ${avatarHtml}
+                </div>
+                <span>${escapeHtml(d.name || '-')}</span>
+            </div>
+        </td>
+        <td class="py-3 px-3 font-mono text-slate-600">${escapeHtml(d.nik || '-')}</td>
+        <td class="py-3 px-3 font-mono text-slate-600">${escapeHtml(d.nisnas || '-')}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(d.ttl || '-')}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(d.phone || '-')}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(d.email || '-')}</td>
+        <td class="py-3 px-3 text-center text-slate-700">${d.tinggi_badan ? escapeHtml(d.tinggi_badan) + ' cm' : '-'}</td>
+        <td class="py-3 px-3 text-center text-slate-700">${d.berat_badan ? escapeHtml(d.berat_badan) + ' kg' : '-'}</td>
+        <td class="py-3 px-3 text-slate-700">${escapeHtml(d.sekolah || '-')}</td>
         <td class="py-3 px-3 text-center">
             <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                ${d.kelas || '-'}
+                ${escapeHtml(d.kelas || '-')}
             </span>
         </td>
         <td class="py-3 px-3 text-center space-x-1.5">
             <button type="button"
-                onclick="editDataAtlet(${d.id}, '${safeName}', '${safeNik}', '${safeNisnas}', '${safeTtl}', '${safePhone}', '${safeEmail}', '${safeTinggi}', '${safeBerat}', '${safeSekolah}', '${safeKelas}')"
-                class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                onclick="editDataAtlet(${idNum}, '${safeName}', '${safeNik}', '${safeNisnas}', '${safeTtl}', '${safePhone}', '${safeEmail}', '${safeTinggi}', '${safeBerat}', '${safeSekolah}', '${safeKelas}')"
+                class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
                 Edit
             </button>
             <button type="button"
-                onclick="hapusDataAtlet(${d.id}, '${safeName}')"
-                class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                onclick="hapusDataAtlet(${idNum}, '${safeName}')"
+                class="bg-white hover:bg-red-600 text-red-600 hover:text-white border border-slate-300 hover:border-red-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
                 Hapus
             </button>
         </td>
     `;
 }
 
-function editDataAtlet(id, name, nik, nisnas, ttl, phone, email, tinggi, berat, sekolah, kelas) {
+function setDataAtletFotoPreview(url, name = 'A') {
+    const img = document.getElementById('data-atlet-foto-preview');
+    const initialEl = document.getElementById('data-atlet-foto-initial');
+    if (initialEl) {
+        initialEl.textContent = (name || 'A').trim().charAt(0).toUpperCase() || 'A';
+    }
+    if (img && initialEl) {
+        if (url) {
+            img.src = url;
+            img.classList.remove('hidden');
+            initialEl.classList.add('hidden');
+        } else {
+            img.src = '';
+            img.classList.add('hidden');
+            initialEl.classList.remove('hidden');
+        }
+    }
+}
+
+function editDataAtlet(id, name, nik, nisnas, ttl, phone, email, tinggi, berat, sekolah, kelas, fotoUrl = '') {
     document.getElementById('data_atlet_id').value = id || '';
     document.getElementById('data_atlet_nama').value = name || '';
     document.getElementById('data_atlet_nik').value = nik || '';
@@ -267,6 +319,11 @@ function editDataAtlet(id, name, nik, nisnas, ttl, phone, email, tinggi, berat, 
     document.getElementById('data_atlet_berat').value = berat || '';
     document.getElementById('data_atlet_sekolah').value = sekolah || '';
     document.getElementById('data_atlet_kelas').value = kelas || '';
+
+    const fotoInput = document.getElementById('data_atlet_foto');
+    if (fotoInput) fotoInput.value = '';
+    const existingImgSrc = fotoUrl || document.querySelector('#row-data-atlet-' + id + ' img')?.getAttribute('src') || '';
+    setDataAtletFotoPreview(existingImgSrc, name || 'A');
 
     const modalTitle = document.getElementById('modal-data-atlet-title');
     if (modalTitle) modalTitle.textContent = 'Edit Data Atlet';
@@ -283,6 +340,8 @@ function resetFormDataAtlet() {
 
     const idInput = document.getElementById('data_atlet_id');
     if (idInput) idInput.value = '';
+
+    setDataAtletFotoPreview('', 'A');
 
     const modalTitle = document.getElementById('modal-data-atlet-title');
     if (modalTitle) modalTitle.textContent = 'Input Data Atlet';
@@ -328,28 +387,35 @@ function hapusDataAtlet(id, nama) {
 function handleSimpanDataAtlet(e) {
     e.preventDefault();
 
-    const payload = {
-        id: document.getElementById('data_atlet_id').value || null,
-        name: document.getElementById('data_atlet_nama').value.trim(),
-        nik: document.getElementById('data_atlet_nik').value.trim(),
-        nisnas: document.getElementById('data_atlet_nisnas').value.trim(),
-        ttl: document.getElementById('data_atlet_ttl').value.trim(),
-        phone: document.getElementById('data_atlet_hp').value.trim(),
-        email: document.getElementById('data_atlet_gmail').value.trim(),
-        tinggi_badan: document.getElementById('data_atlet_tinggi').value.trim(),
-        berat_badan: document.getElementById('data_atlet_berat').value.trim(),
-        sekolah: document.getElementById('data_atlet_sekolah').value.trim(),
-        kelas: document.getElementById('data_atlet_kelas').value.trim()
-    };
+    const formData = new FormData();
+    const idVal = document.getElementById('data_atlet_id').value;
+    if (idVal) formData.append('id', idVal);
+    formData.append('name', document.getElementById('data_atlet_nama').value.trim());
+    formData.append('nik', document.getElementById('data_atlet_nik').value.trim());
+    formData.append('nisnas', document.getElementById('data_atlet_nisnas').value.trim());
+    formData.append('ttl', document.getElementById('data_atlet_ttl').value.trim());
+    formData.append('phone', document.getElementById('data_atlet_hp').value.trim());
+    formData.append('email', document.getElementById('data_atlet_gmail').value.trim());
+    formData.append('tinggi_badan', document.getElementById('data_atlet_tinggi').value.trim());
+    formData.append('berat_badan', document.getElementById('data_atlet_berat').value.trim());
+    formData.append('sekolah', document.getElementById('data_atlet_sekolah').value.trim());
+    formData.append('kelas', document.getElementById('data_atlet_kelas').value.trim());
+
+    const fotoInput = document.getElementById('data_atlet_foto');
+    if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+        formData.append('foto', fotoInput.files[0]);
+    }
+
+    const btn = document.getElementById('btn-simpan-data-atlet');
+    if (btn) btn.disabled = true;
 
     fetch('/pelatih/store-data-atlet', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
             'X-CSRF-TOKEN': getCsrfToken()
         },
-        body: JSON.stringify(payload)
+        body: formData
     })
     .then(async res => {
         const data = await res.json();
@@ -367,11 +433,11 @@ function handleSimpanDataAtlet(e) {
 
             let tr = document.getElementById('row-data-atlet-' + d.id);
             if (tr) {
-                tr.innerHTML = renderRowDataAtlet(d);
+                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null);
             } else {
                 tr = document.createElement('tr');
                 tr.id = 'row-data-atlet-' + d.id;
-                tr.innerHTML = renderRowDataAtlet(d);
+                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null);
                 tbody.prepend(tr);
             }
         }
@@ -382,6 +448,9 @@ function handleSimpanDataAtlet(e) {
     })
     .catch(err => {
         alert('Gagal menyimpan data atlet: ' + err.message);
+    })
+    .finally(() => {
+        if (btn) btn.disabled = false;
     });
 }
 
@@ -401,11 +470,11 @@ function hitungStatusEvent(tglMulai, tglSelesai) {
 
     if (today >= start && today <= end) {
         statusText = 'Sedang berlangsung';
-        statusClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
     } else if (today < start) {
         const diffDays = Math.round((start - today) / (1000 * 60 * 60 * 24));
         statusText = `${diffDays} hari lagi`;
-        statusClass = 'bg-sky-50 text-sky-700 border-sky-200';
+        statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
     }
 
     return { dayNum, monthShort, statusText, statusClass };
@@ -443,26 +512,27 @@ function handleSimpanEvent(e) {
             container.querySelector('#empty-event-card')?.remove();
 
             const info = hitungStatusEvent(ev.tanggal_mulai, ev.tanggal_selesai);
-            const safeNama = (ev.nama_event || '').replace(/'/g, "\\'");
+            const safeNama = escapeJsAttr(ev.nama_event || '');
+            const evId = Number(ev.id) || 0;
 
             const card = document.createElement('div');
-            card.id = 'card-event-' + ev.id;
+            card.id = 'card-event-' + evId;
             card.className = 'bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
             card.innerHTML = `
                 <div class="flex items-start sm:items-center gap-4">
                     <div class="w-14 h-14 rounded-xl bg-sky-50 border border-sky-200 flex flex-col items-center justify-center shrink-0">
-                        <span class="text-lg font-extrabold text-[#0275d8] leading-none">${info.dayNum}</span>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 mt-1">${info.monthShort}</span>
+                        <span class="text-lg font-extrabold text-[#0275d8] leading-none">${escapeHtml(info.dayNum)}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 mt-1">${escapeHtml(info.monthShort)}</span>
                     </div>
                     <div>
-                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${ev.nama_event}</h4>
-                        <p class="text-xs text-slate-500 mt-1">${ev.tingkat} · ${ev.lokasi}</p>
+                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(ev.nama_event)}</h4>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(ev.tingkat)} · ${escapeHtml(ev.lokasi)}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 self-end sm:self-center shrink-0">
-                    <span class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border ${info.statusClass}">${info.statusText}</span>
-                    <button type="button" onclick="hapusEvent(${ev.id}, '${safeNama}')"
-                        class="bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs border border-red-200 transition" title="Hapus Event">
+                    <span class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border ${info.statusClass}">${escapeHtml(info.statusText)}</span>
+                    <button type="button" onclick="hapusEvent(${evId}, '${safeNama}')"
+                        class="bg-white hover:bg-red-600 text-red-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs border border-slate-300 hover:border-red-600 transition" title="Hapus Event">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
@@ -547,28 +617,30 @@ function handleSimpanProgram(e) {
             const emptyCard = container.querySelector('#empty-program-card');
             if (emptyCard) emptyCard.remove();
 
-            const safeJudul = (p.judul_minggu || '').replace(/'/g, "\\'");
+            const safeJudul = escapeJsAttr(p.judul_minggu || '');
+            const pId = Number(p.id) || 0;
+            const safeFilePath = p.file_path && (String(p.file_path).startsWith('/uploads/') || String(p.file_path).startsWith('/pelatih/program/')) ? encodeURI(p.file_path) : '';
             const card = document.createElement('div');
-            card.id = 'card-program-' + p.id;
+            card.id = 'card-program-' + pId;
             card.className = 'bg-white text-slate-800 rounded-3xl p-6 shadow-sm border border-slate-200 hover:border-sky-300 transition flex flex-col justify-between space-y-4';
             card.innerHTML = `
                 <div class="space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-[#0275d8] border border-sky-200">${p.kelompok}</span>
-                        <span class="text-[11px] text-slate-500"><i class="fa-regular fa-calendar mr-1 text-sky-600"></i>${p.tanggal}</span>
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(p.kelompok)}</span>
+                        <span class="text-[11px] text-slate-500"><i class="fa-regular fa-calendar mr-1 text-sky-600"></i>${escapeHtml(p.tanggal)}</span>
                     </div>
-                    ${p.fase ? `<div class="inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold uppercase tracking-wider">${p.fase}</div>` : ''}
+                    ${p.fase ? `<div class="inline-block px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold uppercase tracking-wider">${escapeHtml(p.fase)}</div>` : ''}
                     <div>
-                        <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${p.judul_minggu}</h4>
-                        ${p.target_event ? `<p class="text-xs text-slate-500 mt-1">${p.target_event}</p>` : ''}
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(p.judul_minggu)}</h4>
+                        ${p.target_event ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(p.target_event)}</p>` : ''}
                     </div>
-                    ${p.alat ? `<p class="text-xs text-slate-600 leading-relaxed"><span class="text-slate-800 font-semibold">Alat klub dipakai:</span> ${p.alat}</p>` : ''}
+                    ${p.alat ? `<p class="text-xs text-slate-600 leading-relaxed"><span class="text-slate-800 font-semibold">Alat klub dipakai:</span> ${escapeHtml(p.alat)}</p>` : ''}
                 </div>
                 <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2 flex-wrap">
-                        ${p.file_path ? `<a href="${p.file_path}" target="_blank" class="inline-flex items-center space-x-1.5 bg-sky-50 hover:bg-[#0275d8] text-sky-700 hover:text-white text-xs font-semibold px-3.5 py-2 rounded-xl border border-sky-200 transition"><i class="fa-solid fa-file-arrow-down"></i><span>Unduh / Lihat File</span></a>` : ''}
+                        ${safeFilePath ? `<a href="${escapeHtml(safeFilePath)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1.5 bg-sky-50 hover:bg-[#0275d8] text-sky-700 hover:text-white text-xs font-semibold px-3.5 py-2 rounded-xl border border-sky-200 transition"><i class="fa-solid fa-file-arrow-down"></i><span>Unduh / Lihat File</span></a>` : ''}
                     </div>
-                    <button type="button" onclick="hapusProgram(${p.id}, '${safeJudul}')"
+                    <button type="button" onclick="hapusProgram(${pId}, '${safeJudul}')"
                         class="inline-flex items-center space-x-1 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold px-3 py-2 rounded-xl border border-red-200 transition">
                         <i class="fa-solid fa-trash-can"></i>
                         <span>Hapus</span>
@@ -657,21 +729,22 @@ function handleSimpanBestTime(e) {
             const emptyRow = tbody.querySelector('#empty-best-time-row');
             if (emptyRow) emptyRow.remove();
 
-            const safeNama = (bt.nama_atlet || '').replace(/'/g, "\\'");
+            const safeNama = escapeJsAttr(bt.nama_atlet || '');
+            const btId = Number(bt.id) || 0;
             const tr = document.createElement('tr');
-            tr.id = 'row-best-time-' + bt.id;
+            tr.id = 'row-best-time-' + btId;
             tr.innerHTML = `
-                <td class="py-3 px-3 font-semibold text-slate-900">${bt.nama_atlet}</td>
-                <td class="py-3 px-3">${bt.gaya}</td>
-                <td class="py-3 px-3 text-center">${bt.jarak}</td>
+                <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(bt.nama_atlet)}</td>
+                <td class="py-3 px-3">${escapeHtml(bt.gaya)}</td>
+                <td class="py-3 px-3 text-center">${escapeHtml(bt.jarak)}</td>
                 <td class="py-3 px-3 text-center">
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${bt.waktu}</span>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(bt.waktu)}</span>
                 </td>
-                <td class="py-3 px-3 text-slate-500">${bt.tanggal}</td>
-                <td class="py-3 px-3 text-slate-600">${bt.keterangan || '-'}</td>
+                <td class="py-3 px-3 text-slate-500">${escapeHtml(bt.tanggal)}</td>
+                <td class="py-3 px-3 text-slate-600">${escapeHtml(bt.keterangan || '-')}</td>
                 <td class="py-3 px-3 text-center">
-                    <button type="button" onclick="hapusBestTime(${bt.id}, '${safeNama}')"
-                        class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                    <button type="button" onclick="hapusBestTime(${btId}, '${safeNama}')"
+                        class="bg-white hover:bg-red-600 text-red-600 hover:text-white border border-slate-300 hover:border-red-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
                         Hapus
                     </button>
                 </td>
@@ -720,21 +793,24 @@ function hapusBestTime(id, nama) {
 function submitBerita(e) {
     e.preventDefault();
 
-    const payload = {
-        judul: document.getElementById('berita_judul').value,
-        kategori: document.getElementById('berita_kategori').value,
-        tanggal: document.getElementById('berita_tanggal').value,
-        isi: document.getElementById('berita_isi').value
-    };
+    const formData = new FormData();
+    formData.append('judul', document.getElementById('berita_judul').value.trim());
+    formData.append('kategori', document.getElementById('berita_kategori').value);
+    formData.append('tanggal', document.getElementById('berita_tanggal').value);
+    formData.append('isi', document.getElementById('berita_isi').value.trim());
+
+    const fotoInput = document.getElementById('berita_foto');
+    if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+        formData.append('foto', fotoInput.files[0]);
+    }
 
     fetch('/pelatih/store-berita', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
             'X-CSRF-TOKEN': getCsrfToken()
         },
-        body: JSON.stringify(payload)
+        body: formData
     })
     .then(async res => {
         const data = await res.json();
@@ -748,22 +824,30 @@ function submitBerita(e) {
             const emptyMsg = document.getElementById('empty-berita-msg');
             if (emptyMsg) emptyMsg.remove();
 
-            const safeJudul = (br.judul || '').replace(/'/g, "\\'");
+            const safeJudul = escapeJsAttr(br.judul || '');
+            const brId = Number(br.id) || 0;
+            const fotoHtml = data.foto_url
+                ? `<img src="${escapeHtml(data.foto_url)}" alt="Foto ${escapeHtml(br.judul)}" class="w-20 h-16 rounded-xl object-cover border border-slate-200 shrink-0">`
+                : '';
+
             const card = document.createElement('div');
-            card.id = 'card-berita-' + br.id;
+            card.id = 'card-berita-' + brId;
             card.className = 'bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
             card.innerHTML = `
-                <div class="space-y-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0275d8] border border-sky-200 font-bold uppercase">${br.kategori}</span>
-                        <span class="text-slate-400">${br.tanggal}</span>
-                        <span class="text-slate-400">&middot; ${br.penulis || 'Pelatih'}</span>
+                <div class="flex items-start gap-4 min-w-0">
+                    ${fotoHtml}
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0275d8] border border-slate-200 font-bold uppercase">${escapeHtml(br.kategori)}</span>
+                            <span class="text-slate-400">${escapeHtml(br.tanggal)}</span>
+                            <span class="text-slate-400">&middot; ${escapeHtml(br.penulis || 'Pelatih')}</span>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(br.judul)}</h4>
+                        <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(br.isi)}</p>
                     </div>
-                    <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${br.judul}</h4>
-                    <p class="text-xs text-slate-500 line-clamp-2">${br.isi}</p>
                 </div>
-                <button type="button" onclick="hapusBerita(${br.id}, '${safeJudul}')"
-                    class="self-end sm:self-center shrink-0 bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs border border-red-200 transition" title="Hapus Berita">
+                <button type="button" onclick="hapusBerita(${brId}, '${safeJudul}')"
+                    class="self-end sm:self-center shrink-0 bg-white hover:bg-red-600 text-red-600 hover:text-white px-3 py-2 rounded-xl text-xs border border-slate-300 hover:border-red-600 transition" title="Hapus Berita">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             `;
@@ -808,6 +892,20 @@ function hapusBerita(id, judul) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const fotoAtletInput = document.getElementById('data_atlet_foto');
+    if (fotoAtletInput) {
+        fotoAtletInput.addEventListener('change', (ev) => {
+            const file = ev.target.files && ev.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (loadEv) => {
+                    setDataAtletFotoPreview(loadEv.target.result, document.getElementById('data_atlet_nama')?.value || 'A');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
     const hash = window.location.hash.replace('#', '');
     if (hash && document.getElementById('tab-' + hash)) {
         switchTab(hash);

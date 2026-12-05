@@ -244,7 +244,7 @@
                         @php
                             $kelompok = $coach->kelompok ?? 'Learn To Swim';
                             $foto = !empty($coach->foto)
-                                ? asset($coach->foto)
+                                ? (str_starts_with($coach->foto, 'data:image/') ? $coach->foto : asset($coach->foto))
                                 : $fotoPelatihDefault[$idx % count($fotoPelatihDefault)];
                         @endphp
                         <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden tb-card-lift reveal-up group flex flex-col justify-between">

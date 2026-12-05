@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -38,11 +39,14 @@ class AuthController extends Controller
             'terms.accepted'    => 'Anda harus menyetujui Syarat & Ketentuan.',
         ]);
 
-        // Menyimpan data ke tabel users
+        // Menyimpan data ke tabel users (otomatis sebagai atlet/murid + QR token)
         $user = User::create([
             'name'              => $validated['name'],
             'email'             => $validated['email'],
             'password'          => Hash::make($validated['password']),
+            'role'              => 'murid',
+            'kelompok'          => 'Learn To Swim',
+            'barcode_token'     => 'TB-M-' . strtoupper(Str::random(6)),
             'terms_accepted_at' => now(),
         ]);
 

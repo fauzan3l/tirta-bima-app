@@ -20,5 +20,11 @@ class ProgramLatihan extends Model
         'tanggal',
         'file_path',
         'file_name',
+        'file_mime',
+        'file_data',
+    ];
+
+    protected $hidden = [
+        'file_data',
     ];
 }

@@ -17,6 +17,7 @@
                 'penulis' => $b->penulis ?? 'Pelatih Tirta Bima',
                 'judul' => $b->judul,
                 'isi' => $b->isi,
+                'foto' => !empty($b->foto) ? (str_starts_with($b->foto, 'data:image/') ? $b->foto : asset($b->foto)) : null,
                 'ikon' => $ikon,
             ];
         })->all();
@@ -287,29 +288,36 @@
         <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 @foreach ($daftarBerita as $berita)
-                    <article class="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 tb-card-lift flex flex-col justify-between reveal-up">
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="text-xs font-bold uppercase tracking-wider text-[#0275d8]">
-                                    {{ $berita['kategori'] }}
-                                </span>
-                                <span class="text-xs text-slate-400 font-medium">{{ $berita['tanggal'] }}</span>
+                    <article class="bg-white rounded-2xl overflow-hidden border border-slate-200 tb-card-lift flex flex-col justify-between reveal-up">
+                        @if(!empty($berita['foto']))
+                            <div class="h-52 overflow-hidden bg-slate-200">
+                                <img src="{{ $berita['foto'] }}" alt="{{ $berita['judul'] }}" class="w-full h-full object-cover">
+                            </div>
+                        @endif
+                        <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-[#0275d8]">
+                                        {{ $berita['kategori'] }}
+                                    </span>
+                                    <span class="text-xs text-slate-400 font-medium">{{ $berita['tanggal'] }}</span>
+                                </div>
+
+                                <h2 class="text-lg font-extrabold text-[#0b2447] leading-snug">
+                                    {{ $berita['judul'] }}
+                                </h2>
+
+                                <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
+                                    {{ $berita['isi'] }}
+                                </p>
                             </div>
 
-                            <h2 class="text-lg font-extrabold text-[#0b2447] leading-snug">
-                                {{ $berita['judul'] }}
-                            </h2>
-
-                            <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
-                                {{ $berita['isi'] }}
-                            </p>
-                        </div>
-
-                        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                            <span>{{ $berita['penulis'] }}</span>
-                            <a href="{{ route('register') }}" class="font-bold text-[#0275d8] hover:text-[#0b2447] transition">
-                                Gabung Klub &rarr;
-                            </a>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                                <span>{{ $berita['penulis'] }}</span>
+                                <a href="{{ route('register') }}" class="font-bold text-[#0275d8] hover:text-[#0b2447] transition">
+                                    Gabung Klub &rarr;
+                                </a>
+                            </div>
                         </div>
                     </article>
                 @endforeach

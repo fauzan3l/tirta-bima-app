@@ -15,6 +15,13 @@ class AdminController extends Controller
 {
     public function storeUser(Request $request)
     {
+        if (Auth::user()?->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Admin.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|max:255|unique:users,email',
@@ -50,6 +57,13 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, $id)
     {
+        if (Auth::user()?->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Admin.',
+            ], 403);
+        }
+
         $user = User::find($id);
         if (!$user) {
             return response()->json([
@@ -90,6 +104,13 @@ class AdminController extends Controller
 
     public function deleteUser($id)
     {
+        if (Auth::user()?->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Admin.',
+            ], 403);
+        }
+
         $user = User::find($id);
         if (!$user) {
             return response()->json([
@@ -115,6 +136,14 @@ class AdminController extends Controller
 
     public function manualAttendance(Request $request)
     {
+        $authUser = Auth::user();
+        if (!in_array($authUser?->role, ['admin', 'pelatih'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Admin atau Pelatih.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'name'   => 'required|string',
             'sesi'   => 'nullable|string|max:100',
@@ -177,6 +206,13 @@ class AdminController extends Controller
 
     public function scanAttendance(Request $request)
     {
+        if (Auth::user()?->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Admin.',
+            ], 403);
+        }
+
         $token = $request->input('barcode_token') ?? $request->input('token');
         if (!$token) {
             return response()->json([

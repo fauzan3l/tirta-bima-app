@@ -1,5 +1,24 @@
 // public/js/admin-dashboard.js
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function escapeJsAttr(value) {
+    return escapeHtml(
+        String(value ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/\r/g, '')
+            .replace(/\n/g, ' ')
+    );
+}
+
 let currentAdminTab = 'beranda';
 let html5QrCode = null;
 let isScanning = false;
@@ -25,6 +44,10 @@ const adminTabInfo = {
         title: 'Daftar Event',
         subtitle: 'Jadwal kompetisi dan kejuaraan renang mendatang'
     },
+    'berita': {
+        title: 'Daftar Berita',
+        subtitle: 'Kelola berita dan pengumuman klub yang tampil di Beranda'
+    },
     'akun-pelatih': {
         title: 'Akun Pelatih',
         subtitle: 'Kelola akun pelatih beserta penempatan kelompok latihannya'
@@ -37,10 +60,10 @@ const adminTabInfo = {
 
 function getKelompokBadgeClass(kelompok) {
     if (kelompok === 'Champions') {
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-[#0b2447] text-white border-[#0b2447]';
     }
     if (kelompok === 'Intermediate') {
-        return 'bg-sky-50 text-sky-700 border-sky-200';
+        return 'bg-slate-100 text-[#0275d8] border-slate-200';
     }
     return 'bg-indigo-50 text-indigo-700 border-indigo-200';
 }
@@ -304,29 +327,31 @@ function editAkun(id, name, email, phone, role, kelompok) {
 function renderRowUser(u) {
     const kel = u.kelompok || 'Learn To Swim';
     const kelClass = getKelompokBadgeClass(kel);
+    const idNum = Number(u.id) || 0;
 
-    const safeName = (u.name || '').replace(/'/g, "\\'");
-    const safeEmail = (u.email || '').replace(/'/g, "\\'");
-    const safePhone = (u.phone || '').replace(/'/g, "\\'");
-    const safeKel = kel.replace(/'/g, "\\'");
+    const safeName = escapeJsAttr(u.name || '');
+    const safeEmail = escapeJsAttr(u.email || '');
+    const safePhone = escapeJsAttr(u.phone || '');
+    const safeRole = escapeJsAttr(u.role || 'murid');
+    const safeKel = escapeJsAttr(kel);
 
     return `
-        <td class="py-3 px-3 font-semibold text-slate-900">${u.name}</td>
-        <td class="py-3 px-3 text-slate-600">${u.email}</td>
-        <td class="py-3 px-3 text-slate-600">${u.phone || '-'}</td>
+        <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(u.name)}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(u.email)}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(u.phone || '-')}</td>
         <td class="py-3 px-3 text-center">
-            <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${kelClass}">${kel}</span>
+            <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${kelClass}">${escapeHtml(kel)}</span>
         </td>
-        <td class="py-3 px-3 text-center font-mono text-slate-600">${u.barcode_token || '-'}</td>
+        <td class="py-3 px-3 text-center font-mono text-slate-600">${escapeHtml(u.barcode_token || '-')}</td>
         <td class="py-3 px-3 text-center space-x-1.5">
             <button type="button"
-                onclick="editAkun(${u.id}, '${safeName}', '${safeEmail}', '${safePhone}', '${u.role}', '${safeKel}')"
-                class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                onclick="editAkun(${idNum}, '${safeName}', '${safeEmail}', '${safePhone}', '${safeRole}', '${safeKel}')"
+                class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
                 Edit
             </button>
             <button type="button"
-                onclick="hapusAkun(${u.id}, '${safeName}')"
-                class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                onclick="hapusAkun(${idNum}, '${safeName}')"
+                class="bg-white hover:bg-red-600 text-red-600 hover:text-white border border-slate-300 hover:border-red-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
                 Hapus
             </button>
         </td>
@@ -429,11 +454,11 @@ function hitungStatusAdminEvent(tglMulai, tglSelesai) {
 
     if (today >= start && today <= end) {
         statusText = 'Sedang berlangsung';
-        statusClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
     } else if (today < start) {
         const diffDays = Math.round((start - today) / (1000 * 60 * 60 * 24));
         statusText = `${diffDays} hari lagi`;
-        statusClass = 'bg-sky-50 text-sky-700 border-sky-200';
+        statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
     }
 
     return { dayNum, monthShort, statusText, statusClass };
@@ -471,26 +496,27 @@ function handleAdminSimpanEvent(e) {
             container.querySelector('#admin-empty-event-card')?.remove();
 
             const info = hitungStatusAdminEvent(ev.tanggal_mulai, ev.tanggal_selesai);
-            const safeNama = (ev.nama_event || '').replace(/'/g, "\\'");
+            const safeNama = escapeJsAttr(ev.nama_event || '');
+            const evId = Number(ev.id) || 0;
 
             const card = document.createElement('div');
-            card.id = 'admin-card-event-' + ev.id;
+            card.id = 'admin-card-event-' + evId;
             card.className = 'bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
             card.innerHTML = `
                 <div class="flex items-start sm:items-center gap-4">
                     <div class="w-14 h-14 rounded-xl bg-sky-50 border border-sky-200 flex flex-col items-center justify-center shrink-0">
-                        <span class="text-lg font-extrabold text-[#0275d8] leading-none">${info.dayNum}</span>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 mt-1">${info.monthShort}</span>
+                        <span class="text-lg font-extrabold text-[#0275d8] leading-none">${escapeHtml(info.dayNum)}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 mt-1">${escapeHtml(info.monthShort)}</span>
                     </div>
                     <div>
-                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${ev.nama_event}</h4>
-                        <p class="text-xs text-slate-500 mt-1">${ev.tingkat} · ${ev.lokasi}</p>
+                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(ev.nama_event)}</h4>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(ev.tingkat)} · ${escapeHtml(ev.lokasi)}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 self-end sm:self-center shrink-0">
-                    <span class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border ${info.statusClass}">${info.statusText}</span>
-                    <button type="button" onclick="hapusAdminEvent(${ev.id}, '${safeNama}')"
-                        class="bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1.5 rounded-xl text-xs border border-red-200 transition" title="Hapus Event">
+                    <span class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border ${info.statusClass}">${escapeHtml(info.statusText)}</span>
+                    <button type="button" onclick="hapusAdminEvent(${evId}, '${safeNama}')"
+                        class="bg-white hover:bg-red-600 text-red-600 hover:text-white px-2.5 py-1.5 rounded-xl text-xs border border-slate-300 hover:border-red-600 transition" title="Hapus Event">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
@@ -549,24 +575,24 @@ function appendAttendanceRow(data) {
     });
 
     const badgeClass = (data.status === 'TELAT' || data.status === 'ALFA')
-        ? 'bg-red-50 text-red-700 border-red-200'
+        ? 'bg-slate-100 text-red-600 border-slate-200'
         : (data.status === 'IZIN' || data.status === 'SAKIT')
-        ? 'bg-amber-50 text-amber-700 border-amber-200'
-        : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        ? 'bg-slate-100 text-slate-600 border-slate-200'
+        : 'bg-slate-100 text-[#0275d8] border-slate-200';
 
     const kel = data.kelompok || 'Learn To Swim';
     const kelClass = getKelompokBadgeClass(kel);
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
-        <td class="py-3 px-3 font-semibold text-slate-900">${data.user_name}</td>
+        <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(data.user_name)}</td>
         <td class="py-3 px-3 text-center">
-            <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${kelClass}">${kel}</span>
+            <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${kelClass}">${escapeHtml(kel)}</span>
         </td>
-        <td class="py-3 px-3 text-slate-500">${data.time}</td>
-        <td class="py-3 px-3">${data.sesi}</td>
+        <td class="py-3 px-3 text-slate-500">${escapeHtml(data.time)}</td>
+        <td class="py-3 px-3">${escapeHtml(data.sesi)}</td>
         <td class="py-3 px-3 text-center">
-            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-semibold border whitespace-nowrap ${badgeClass}">${data.status}</span>
+            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-semibold border whitespace-nowrap ${badgeClass}">${escapeHtml(data.status)}</span>
         </td>
     `;
     tbody.prepend(tr);
@@ -653,3 +679,104 @@ document.addEventListener('DOMContentLoaded', () => {
         switchAdminTab(hash);
     }
 });
+
+function submitAdminBerita(e) {
+    e.preventDefault();
+
+    const formData = new FormData();
+    formData.append('judul', document.getElementById('admin_berita_judul').value.trim());
+    formData.append('kategori', document.getElementById('admin_berita_kategori').value);
+    formData.append('tanggal', document.getElementById('admin_berita_tanggal').value);
+    formData.append('isi', document.getElementById('admin_berita_isi').value.trim());
+
+    const fotoInput = document.getElementById('admin_berita_foto');
+    if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+        formData.append('foto', fotoInput.files[0]);
+    }
+
+    fetch('/pelatih/store-berita', {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getAdminCsrf()
+        },
+        body: formData
+    })
+    .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+        return data;
+    })
+    .then(data => {
+        const br = data.berita;
+        const container = document.getElementById('admin-daftar-berita-container');
+        if (container && br) {
+            const emptyMsg = document.getElementById('admin-empty-berita-card');
+            if (emptyMsg) emptyMsg.remove();
+
+            const safeJudul = escapeJsAttr(br.judul || '');
+            const brId = Number(br.id) || 0;
+            const fotoHtml = data.foto_url
+                ? `<img src="${escapeHtml(data.foto_url)}" alt="Foto ${escapeHtml(br.judul)}" class="w-20 h-16 rounded-xl object-cover border border-slate-200 shrink-0">`
+                : '';
+
+            const card = document.createElement('div');
+            card.id = 'admin-card-berita-' + brId;
+            card.className = 'bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+            card.innerHTML = `
+                <div class="flex items-start gap-4 min-w-0">
+                    ${fotoHtml}
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0275d8] border border-slate-200 font-bold uppercase">${escapeHtml(br.kategori)}</span>
+                            <span class="text-slate-400">${escapeHtml(br.tanggal)}</span>
+                            <span class="text-slate-400">&middot; ${escapeHtml(br.penulis || 'Admin')}</span>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${escapeHtml(br.judul)}</h4>
+                        <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(br.isi)}</p>
+                    </div>
+                </div>
+                <button type="button" onclick="hapusAdminBerita(${brId}, '${safeJudul}')"
+                    class="self-end sm:self-center shrink-0 bg-white hover:bg-red-600 text-red-600 hover:text-white px-3 py-2 rounded-xl text-xs border border-slate-300 hover:border-red-600 transition" title="Hapus Berita">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            `;
+            container.prepend(card);
+        }
+
+        closeAdminModal('modal-admin-berita');
+        e.target.reset();
+        alert(data.message || 'Berita berhasil dipublikasikan ke beranda.');
+    })
+    .catch(err => alert('Gagal menambah berita: ' + err.message));
+}
+
+function hapusAdminBerita(id, judul) {
+    if (!confirm(`Yakin ingin menghapus berita "${judul}"?`)) return;
+
+    fetch(`/pelatih/berita/${id}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getAdminCsrf()
+        }
+    })
+    .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Gagal menghapus (${res.status})`);
+        return data;
+    })
+    .then(data => {
+        const card = document.getElementById('admin-card-berita-' + id);
+        if (card) card.remove();
+
+        const container = document.getElementById('admin-daftar-berita-container');
+        if (container && container.children.length === 0) {
+            container.innerHTML = `<div id="admin-empty-berita-card" class="bg-white rounded-3xl p-8 text-center text-slate-400 text-xs border border-slate-200">Belum ada berita klub yang dipublikasikan.</div>`;
+        }
+
+        alert(data.message || 'Berita berhasil dihapus.');
+    })
+    .catch(err => alert('Gagal menghapus berita: ' + err.message));
+}

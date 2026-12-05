@@ -15,6 +15,7 @@ class DataAtlet extends Model
         'user_id',
         'name',
         'kelompok',
+        'foto',
         'nik',
         'nisnas',
         'ttl',

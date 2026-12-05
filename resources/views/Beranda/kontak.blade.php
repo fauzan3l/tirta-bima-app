@@ -282,7 +282,7 @@
                         <div class="pt-4 border-t border-white/10">
                             <a href="https://wa.me/6281234567890?text=Halo%20Tirta%20Bima%20Swimming%20Club%2C%20saya%20ingin%20bertanya%20mengenai%20latihan%20renang."
                                 target="_blank" rel="noopener noreferrer"
-                                class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+                                class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0275d8] hover:bg-sky-600 text-white text-xs sm:text-sm font-bold transition">
                                 <i class="fa-brands fa-whatsapp text-base"></i>
                                 <span>Chat WhatsApp Sekarang</span>
                             </a>

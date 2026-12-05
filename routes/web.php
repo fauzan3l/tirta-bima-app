@@ -115,9 +115,9 @@ Route::get('/beranda/berita', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('login', [AuthController::class, 'login']);
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::get('register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('register', [AuthController::class, 'register']);
+    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -136,8 +136,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pelatih/store-data-atlet', [DashboardController::class, 'storeDataAtlet'])->name('pelatih.storeDataAtlet');
     Route::delete('/pelatih/data-atlet/{id}', [DashboardController::class, 'deleteDataAtlet'])->name('pelatih.deleteDataAtlet');
 
-    // Endpoint Pelatih Champions & Admin (Program Latihan, Best Time & Event)
+    // Endpoint Pelatih & Admin (Program Latihan, Best Time, Event & Berita)
     Route::post('/pelatih/store-program', [DashboardController::class, 'storeProgram'])->name('pelatih.storeProgram');
+    Route::get('/pelatih/program/{id}/download', [DashboardController::class, 'downloadProgram'])->name('pelatih.downloadProgram');
     Route::delete('/pelatih/program/{id}', [DashboardController::class, 'deleteProgram'])->name('pelatih.deleteProgram');
 
     Route::post('/pelatih/store-best-time', [DashboardController::class, 'storeBestTime'])->name('pelatih.storeBestTime');

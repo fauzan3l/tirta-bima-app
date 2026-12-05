@@ -33,6 +33,7 @@
             'tanggal' => \Carbon\Carbon::parse($leadBerita->tanggal, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y'),
             'judul' => $leadBerita->judul,
             'ringkasan' => \Illuminate\Support\Str::limit($leadBerita->isi, 200),
+            'foto' => !empty($leadBerita->foto) ? (str_starts_with($leadBerita->foto, 'data:image/') ? $leadBerita->foto : asset($leadBerita->foto)) : null,
         ];
 
         $beritaTerbaru = $beritas->skip(1)->take(3)->map(function ($b) {
@@ -40,6 +41,7 @@
                 'kategori' => $b->kategori ?? 'Klub',
                 'tanggal' => \Carbon\Carbon::parse($b->tanggal, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y'),
                 'judul' => $b->judul,
+                'foto' => !empty($b->foto) ? (str_starts_with($b->foto, 'data:image/') ? $b->foto : asset($b->foto)) : null,
             ];
         })->values()->all();
     } else {
@@ -355,7 +357,7 @@
                         <span class="text-xs text-slate-500">Pelatih</span>
                     </div>
                     <div class="p-5 text-center">
-                        <span class="block text-2xl sm:text-3xl font-extrabold text-[#0275d8]">{{ $stats['event'] }}</span>
+                        <span class="block text-2xl sm:text-3xl font-extrabold text-[#0b2447]">{{ $stats['event'] }}</span>
                         <span class="text-xs text-slate-500">Event</span>
                     </div>
                 </div>
@@ -381,7 +383,7 @@
                             <span class="text-[10px] text-slate-500">menit</span>
                         </div>
                         <div class="w-14 py-2 rounded-xl bg-slate-100">
-                            <span id="timer-secs" class="block text-base font-extrabold text-[#0275d8] leading-none">00</span>
+                            <span id="timer-secs" class="block text-base font-extrabold text-[#0b2447] leading-none">00</span>
                             <span class="text-[10px] text-slate-500">detik</span>
                         </div>
                     </div>
@@ -446,7 +448,7 @@
                     <a href="{{ route('beranda.event') }}"
                         class="bg-white rounded-2xl border border-slate-200 p-5 flex gap-4 hover:border-[#0275d8] transition group">
                         <div class="w-16 shrink-0 text-center">
-                            <span class="block text-3xl font-extrabold text-[#0275d8] leading-none">{{ $evCarbon->format('d') }}</span>
+                            <span class="block text-3xl font-extrabold text-[#0b2447] leading-none">{{ $evCarbon->format('d') }}</span>
                             <span class="block text-xs font-semibold text-slate-500 mt-1">{{ $evCarbon->locale('id')->translatedFormat('M Y') }}</span>
                         </div>
                         <div class="min-w-0 border-l border-slate-100 pl-4">
@@ -481,7 +483,7 @@
                 {{-- Berita utama dengan foto besar --}}
                 <a href="{{ route('beranda.berita') }}" class="group bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-[#0275d8] transition">
                     <div class="h-60 sm:h-72 overflow-hidden bg-slate-300">
-                        <img src="{{ $fotoAnak }}" alt="{{ $beritaUtama['judul'] }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <img src="{{ $beritaUtama['foto'] ?? $fotoAnak }}" alt="{{ $beritaUtama['judul'] }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                     </div>
                     <div class="p-6">
                         <p class="text-xs text-slate-500">
@@ -499,7 +501,7 @@
                     @forelse ($beritaTerbaru as $i => $item)
                         <a href="{{ route('beranda.berita') }}" class="group flex gap-4 bg-white rounded-2xl border border-slate-200 p-3 hover:border-[#0275d8] transition">
                             <div class="w-28 sm:w-36 h-24 rounded-xl overflow-hidden bg-slate-300 shrink-0">
-                                <img src="{{ $fotoBerita[$i % 3] }}" alt="{{ $item['judul'] }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                <img src="{{ $item['foto'] ?? $fotoBerita[$i % 3] }}" alt="{{ $item['judul'] }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                             </div>
                             <div class="min-w-0 py-1">
                                 <p class="text-[11px] text-slate-500">
@@ -552,7 +554,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 @foreach ($prestasiRingkas as $item)
                     <a href="{{ route('beranda.prestasi') }}" class="bg-white rounded-2xl border border-slate-200 p-6 flex gap-5 hover:border-[#0275d8] transition group">
-                        <span class="text-3xl font-extrabold text-[#0275d8] shrink-0 leading-none">{{ $item['tahun'] }}</span>
+                        <span class="text-3xl font-extrabold text-[#0b2447] shrink-0 leading-none">{{ $item['tahun'] }}</span>
                         <div>
                             <span class="text-[11px] font-semibold text-slate-500">{{ $item['badge'] }}</span>
                             <h3 class="text-base font-extrabold text-[#0b2447] group-hover:text-[#0275d8] transition leading-snug">

@@ -208,10 +208,6 @@ html.dark .bg-sky-50 {
     border-color: rgba(56, 189, 248, 0.25) !important;
 }
 
-html.dark .bg-emerald-50 {
-    background-color: rgba(16, 185, 129, 0.14) !important;
-    border-color: rgba(16, 185, 129, 0.25) !important;
-}
 
 html.dark .bg-amber-50 {
     background-color: rgba(245, 158, 11, 0.14) !important;
@@ -275,4 +271,29 @@ html.dark .dash-theme-btn {
     background-color: #162c4d !important;
     border-color: rgba(56, 189, 248, 0.25) !important;
     color: #38bdf8 !important;
+}
+
+/* Badge Champions & Tombol Aksi di Dark Mode */
+html.dark span.bg-\[\#0b2447\] {
+    background-color: #0275d8 !important;
+    border-color: #0275d8 !important;
+    color: #ffffff !important;
+}
+
+html.dark button.bg-white.text-slate-700 {
+    background-color: #132847 !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark button.bg-white.text-red-600 {
+    background-color: #132847 !important;
+    border-color: rgba(248, 113, 113, 0.35) !important;
+    color: #f87171 !important;
+}
+
+html.dark button.bg-white.text-red-600:hover {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
 }

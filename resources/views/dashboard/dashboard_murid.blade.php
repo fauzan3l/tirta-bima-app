@@ -49,7 +49,7 @@
             </div>
 
             <!-- Profil User -->
-            @php $muridFoto = !empty(Auth::user()->foto) ? asset(Auth::user()->foto) : null; @endphp
+            @php $muridFoto = !empty(Auth::user()->foto) ? (str_starts_with(Auth::user()->foto, 'data:image/') ? Auth::user()->foto : asset(Auth::user()->foto)) : null; @endphp
             <div class="px-4 sm:px-5 py-3.5 border-b border-slate-700/40 bg-white/5">
                 <div class="flex items-center space-x-3">
                     <div class="w-9 h-9 rounded-full overflow-hidden bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
@@ -59,7 +59,7 @@
                     </div>
                     <div class="overflow-hidden">
                         <p data-user-name class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Member Tirta' }}</p>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border bg-sky-400/20 text-sky-300 border-sky-400/30">
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border bg-white/10 text-slate-200 border-white/15">
                             Kelompok {{ $muridKelompok }}
                         </span>
                     </div>
@@ -155,15 +155,15 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                         <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Hadir</p>
-                        <h3 class="text-2xl font-bold text-emerald-600 mt-1">{{ $totalHadir ?? 0 }} Sesi</h3>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ $totalHadir ?? 0 }} Sesi</h3>
                     </div>
                     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                         <p class="text-[11px] font-semibold text-slate-500 uppercase">Izin / Sakit</p>
-                        <h3 class="text-2xl font-bold text-amber-600 mt-1">{{ $totalIzinSakit ?? 0 }} Kali</h3>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ $totalIzinSakit ?? 0 }} Kali</h3>
                     </div>
                     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                         <p class="text-[11px] font-semibold text-slate-500 uppercase">Catatan Best Time</p>
-                        <h3 class="text-2xl font-bold text-sky-600 mt-1">{{ ($myBestTimes ?? collect())->count() }} Rekor</h3>
+                        <h3 class="text-2xl font-bold text-slate-900 mt-1">{{ ($myBestTimes ?? collect())->count() }} Rekor</h3>
                     </div>
                 </div>
             </section>
@@ -206,9 +206,9 @@
                                         @php
                                             $st = strtoupper($att->status);
                                             $badgeClass = match($st) {
-                                                'HADIR' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                                'TELAT', 'ALFA' => 'bg-red-50 text-red-700 border-red-200',
-                                                default => 'bg-amber-50 text-amber-700 border-amber-200',
+                                                'HADIR' => 'bg-slate-100 text-[#0275d8] border-slate-200',
+                                                'TELAT', 'ALFA' => 'bg-slate-100 text-red-600 border-slate-200',
+                                                default => 'bg-slate-100 text-slate-600 border-slate-200',
                                             };
                                         @endphp
                                         <tr>
@@ -256,7 +256,7 @@
                                         <td class="py-3 px-3 font-semibold text-slate-900">{{ $bt->gaya }}</td>
                                         <td class="py-3 px-3 text-center">{{ $bt->jarak }}</td>
                                         <td class="py-3 px-3 text-center">
-                                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">
                                                 {{ $bt->waktu }}
                                             </span>
                                         </td>
@@ -291,11 +291,11 @@
 
                             if ($todayCarbon->between($start, $end)) {
                                 $statusText = 'Sedang berlangsung';
-                                $statusClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                                $statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
                             } elseif ($todayCarbon->lt($start)) {
                                 $diff = $todayCarbon->diffInDays($start);
                                 $statusText = $diff . ' hari lagi';
-                                $statusClass = 'bg-sky-50 text-sky-700 border-sky-200';
+                                $statusClass = 'bg-slate-100 text-[#0275d8] border-slate-200';
                             } else {
                                 $statusText = 'Selesai';
                                 $statusClass = 'bg-slate-100 text-slate-500 border-slate-200';
@@ -328,7 +328,88 @@
         </main>
     </div>
 
-    @include('dashboard.partials.account_modal')
+    @php
+        $authUser = Auth::user();
+        $userFotoUrl = !empty($authUser->foto) ? (str_starts_with($authUser->foto, 'data:image/') ? $authUser->foto : asset($authUser->foto)) : null;
+        $userInitial = strtoupper(substr($authUser->name ?? 'U', 0, 1));
+    @endphp
+    <!-- MODAL SETTING AKUN -->
+    <div id="modal-account-settings" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Setting Akun</h3>
+                    <p class="text-[11px] text-slate-500">Perbarui foto profil, data diri, atau kata sandi</p>
+                </div>
+                <button type="button" onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="account-settings-msg" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs"></div>
+
+            <form onsubmit="submitAccountSettings(event)" enctype="multipart/form-data" class="space-y-4 text-xs">
+                @csrf
+
+                <!-- Upload Foto Profil -->
+                <div class="flex items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="w-16 h-16 rounded-full overflow-hidden bg-[#0b2447] text-sky-300 flex items-center justify-center font-extrabold text-xl shrink-0 border-2 border-sky-400/50">
+                        <img id="account-foto-preview" src="{{ $userFotoUrl ?? '' }}" alt="Foto Profil"
+                            class="w-full h-full object-cover {{ $userFotoUrl ? '' : 'hidden' }}">
+                        <span id="account-foto-initial" class="{{ $userFotoUrl ? 'hidden' : '' }}">{{ $userInitial }}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <label for="account_foto" class="block font-semibold text-slate-700 mb-1">Foto Profil</label>
+                        <input type="file" id="account_foto" name="foto" accept="image/png,image/jpeg,image/webp"
+                            class="block w-full text-[11px] text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0275d8] file:text-white hover:file:bg-sky-600 cursor-pointer">
+                        <p class="text-[10px] text-slate-400 mt-1">JPG, PNG, atau WEBP (maks. 2MB)</p>
+                    </div>
+                </div>
+
+                <!-- Nama Lengkap -->
+                <div>
+                    <label for="account_name" class="block font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="account_name" name="name" required value="{{ $authUser->name ?? '' }}"
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs">
+                </div>
+
+                <!-- No HP -->
+                <div>
+                    <label for="account_phone" class="block font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                    <input type="text" id="account_phone" name="phone" value="{{ $authUser->phone ?? '' }}" placeholder="08xxxxxxxxxx"
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs">
+                </div>
+
+                <!-- Ganti Kata Sandi (Opsional) -->
+                <div class="pt-2 border-t border-slate-100 space-y-3">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ganti Kata Sandi (Opsional)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="account_password" class="block font-semibold text-slate-700 mb-1">Kata Sandi Baru</label>
+                            <input type="password" id="account_password" name="password" placeholder="Min. 8 karakter"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs">
+                        </div>
+                        <div>
+                            <label for="account_password_confirmation" class="block font-semibold text-slate-700 mb-1">Konfirmasi</label>
+                            <input type="password" id="account_password_confirmation" name="password_confirmation" placeholder="Ulangi kata sandi"
+                                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeAccountModal()"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btn-save-account"
+                        class="bg-[#0275d8] hover:bg-sky-600 text-white font-semibold px-5 py-2 rounded-xl transition">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- JavaScript Terpisah -->
     <script src="/js/dashboard-theme.js"></script>

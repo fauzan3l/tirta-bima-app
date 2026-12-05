@@ -16,6 +16,7 @@ class Berita extends Model
         'judul',
         'kategori',
         'isi',
+        'foto',
         'penulis',
         'tanggal',
     ];
