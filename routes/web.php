@@ -49,19 +49,19 @@ Route::get('/beranda', function () {
         // Fallback aman jika database belum tersedia atau belum dimigrasi
     }
 
-    return view('beranda.beranda', compact('stats', 'nextEvent', 'upcomingEvents', 'beritas'));
+    return view('Beranda.beranda', compact('stats', 'nextEvent', 'upcomingEvents', 'beritas'));
 })->name('beranda');
 
 Route::get('/beranda/tentang', function () {
-    return view('beranda.tentang');
+    return view('Beranda.tentang');
 })->name('beranda.tentang');
 
 Route::get('/beranda/kontak', function () {
-    return view('beranda.kontak');
+    return view('Beranda.kontak');
 })->name('beranda.kontak');
 
 Route::get('/beranda/program', function () {
-    return view('beranda.program');
+    return view('Beranda.program');
 })->name('beranda.program');
 
 Route::get('/beranda/pelatih', function () {
@@ -72,11 +72,11 @@ Route::get('/beranda/pelatih', function () {
         // Fallback aman
     }
 
-    return view('beranda.pelatih', compact('coaches'));
+    return view('Beranda.pelatih', compact('coaches'));
 })->name('beranda.pelatih');
 
 Route::get('/beranda/prestasi', function () {
-    return view('beranda.prestasi');
+    return view('Beranda.prestasi');
 })->name('beranda.prestasi');
 
 Route::get('/beranda/event', function () {
@@ -99,7 +99,7 @@ Route::get('/beranda/event', function () {
         // Fallback aman
     }
 
-    return view('beranda.event', compact('upcomingEvents', 'pastEvents'));
+    return view('Beranda.event', compact('upcomingEvents', 'pastEvents'));
 })->name('beranda.event');
 
 Route::get('/beranda/berita', function () {
@@ -110,7 +110,7 @@ Route::get('/beranda/berita', function () {
         // Fallback aman
     }
 
-    return view('beranda.berita', compact('beritas'));
+    return view('Beranda.berita', compact('beritas'));
 })->name('beranda.berita');
 
 Route::middleware('guest')->group(function () {
