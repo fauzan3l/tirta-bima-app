@@ -316,11 +316,7 @@
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->tinggi_badan ? $d->tinggi_badan . ' cm' : '-' }}</td>
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->berat_badan ? $d->berat_badan . ' kg' : '-' }}</td>
                                         <td class="py-3 px-3 text-slate-700">{{ $d->sekolah ?? '-' }}</td>
-                                        <td class="py-3 px-3 text-center">
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                                                {{ $d->kelas ?? '-' }}
-                                            </span>
-                                        </td>
+                                        <td class="py-3 px-3 text-center text-slate-700">{{ $d->kelas ?? '-' }}</td>
                                         <td class="py-3 px-3 text-center space-x-1.5">
                                             <button type="button"
                                                 onclick="editDataAtlet({{ $d->id }}, '{{ addslashes($d->name ?? '') }}', '{{ addslashes($d->nik ?? '') }}', '{{ addslashes($d->nisnas ?? '') }}', '{{ addslashes($d->ttl ?? '') }}', '{{ addslashes($d->phone ?? '') }}', '{{ addslashes($d->email ?? '') }}', '{{ $d->tinggi_badan ?? '' }}', '{{ $d->berat_badan ?? '' }}', '{{ addslashes($d->sekolah ?? '') }}', '{{ addslashes($d->kelas ?? '') }}')"

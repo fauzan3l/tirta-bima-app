@@ -268,11 +268,7 @@ function renderRowDataAtlet(d, fotoUrl = null) {
         <td class="py-3 px-3 text-center text-slate-700">${d.tinggi_badan ? escapeHtml(d.tinggi_badan) + ' cm' : '-'}</td>
         <td class="py-3 px-3 text-center text-slate-700">${d.berat_badan ? escapeHtml(d.berat_badan) + ' kg' : '-'}</td>
         <td class="py-3 px-3 text-slate-700">${escapeHtml(d.sekolah || '-')}</td>
-        <td class="py-3 px-3 text-center">
-            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                ${escapeHtml(d.kelas || '-')}
-            </span>
-        </td>
+        <td class="py-3 px-3 text-center text-slate-700">${escapeHtml(d.kelas || '-')}</td>
         <td class="py-3 px-3 text-center space-x-1.5">
             <button type="button"
                 onclick="editDataAtlet(${idNum}, '${safeName}', '${safeNik}', '${safeNisnas}', '${safeTtl}', '${safePhone}', '${safeEmail}', '${safeTinggi}', '${safeBerat}', '${safeSekolah}', '${safeKelas}')"
