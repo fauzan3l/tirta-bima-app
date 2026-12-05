@@ -46,18 +46,6 @@
 
     {{-- Card Utama Sliding (Login Kiri, Daftar Kanan, Foto Bergeser) --}}
     <main class="w-full max-w-5xl mx-auto my-6">
-        {{-- Switcher Tab Khusus Mobile (< lg) --}}
-        <div class="lg:hidden auth-mobile-tabs bg-white border border-slate-200 p-1 rounded-xl grid grid-cols-2 gap-1 mb-4">
-            <button type="button" data-auth-switch="login"
-                class="auth-mobile-tab {{ !$startRegister ? 'is-active' : 'text-slate-600' }} py-2.5 rounded-lg text-xs font-bold transition">
-                Masuk
-            </button>
-            <button type="button" data-auth-switch="register"
-                class="auth-mobile-tab {{ $startRegister ? 'is-active' : 'text-slate-600' }} py-2.5 rounded-lg text-xs font-bold transition">
-                Daftar
-            </button>
-        </div>
-
         <div id="auth-card"
             data-login-url="{{ route('login') }}"
             data-register-url="{{ route('register') }}"

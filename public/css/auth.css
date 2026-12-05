@@ -44,12 +44,6 @@
     }
 }
 
-/* Tab Mobile Switcher */
-.auth-mobile-tab.is-active {
-    background-color: #0b2447;
-    color: #ffffff;
-}
-
 /* =========================================================
    DARK MODE (html.dark) — Sinkron dengan tb-theme Beranda
 ========================================================= */
@@ -66,16 +60,6 @@ html.dark .auth-card {
     background-color: #0c203d !important;
     border-color: rgba(56, 189, 248, 0.16) !important;
     box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.65) !important;
-}
-
-html.dark .auth-mobile-tabs {
-    background-color: #10294d !important;
-    border-color: rgba(56, 189, 248, 0.16) !important;
-}
-
-html.dark .auth-mobile-tab.is-active {
-    background-color: #0275d8 !important;
-    color: #ffffff !important;
 }
 
 html.dark .text-\[\#0b2447\] {

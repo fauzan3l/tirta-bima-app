@@ -353,3 +353,21 @@ html.dark .desktop-full-nav .theme-toggle-btn {
     border-color: rgba(56, 189, 248, 0.25);
     color: #38bdf8;
 }
+
+/* Dark Mode untuk Mobile Bottom Sheet */
+html.dark #beranda-bottom-sheet {
+    background-color: #0b1d36 !important;
+    border-color: rgba(56, 189, 248, 0.18) !important;
+}
+
+html.dark #beranda-bottom-sheet .sheet-link {
+    background-color: #10294d !important;
+    border-color: rgba(56, 189, 248, 0.16) !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark #beranda-bottom-sheet .sheet-link.is-active {
+    background-color: #0275d8 !important;
+    border-color: #0275d8 !important;
+    color: #ffffff !important;
+}

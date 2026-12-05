@@ -82,42 +82,47 @@ function initThemeToggle() {
 }
 
 /**
- * Mobile Navbar 1 — Sidebar Drawer (kiri ke kanan, konsisten dengan dashboard)
+ * Mobile Bottom Sheet (naik dari bawah saat tombol Menu ditekan)
  */
-function toggleBerandaSidebar(open) {
-    const drawer = document.getElementById('beranda-mobile-drawer');
-    const overlay = document.getElementById('beranda-mobile-overlay');
-    if (!drawer || !overlay) return;
+function toggleBerandaSheet(open) {
+    const sheet = document.getElementById('beranda-bottom-sheet');
+    const overlay = document.getElementById('beranda-sheet-overlay');
+    if (!sheet || !overlay) return;
 
     if (open) {
-        drawer.classList.remove('-translate-x-full');
+        sheet.classList.remove('translate-y-full');
         overlay.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     } else {
-        drawer.classList.add('-translate-x-full');
+        sheet.classList.add('translate-y-full');
         overlay.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
     }
 }
 
 function initBerandaDrawer() {
-    const openBtn = document.getElementById('btn-open-drawer');
-    const closeBtn = document.getElementById('btn-close-drawer');
-    const overlay = document.getElementById('beranda-mobile-overlay');
-    const drawer = document.getElementById('beranda-mobile-drawer');
+    const openBtn = document.getElementById('btn-open-sheet');
+    const closeBtn = document.getElementById('btn-close-sheet');
+    const overlay = document.getElementById('beranda-sheet-overlay');
+    const sheet = document.getElementById('beranda-bottom-sheet');
 
-    if (openBtn) openBtn.addEventListener('click', () => toggleBerandaSidebar(true));
-    if (closeBtn) closeBtn.addEventListener('click', () => toggleBerandaSidebar(false));
-    if (overlay) overlay.addEventListener('click', () => toggleBerandaSidebar(false));
+    if (openBtn) {
+        openBtn.addEventListener('click', () => {
+            const isClosed = sheet && sheet.classList.contains('translate-y-full');
+            toggleBerandaSheet(isClosed);
+        });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', () => toggleBerandaSheet(false));
+    if (overlay) overlay.addEventListener('click', () => toggleBerandaSheet(false));
 
-    if (drawer) {
-        drawer.querySelectorAll('a').forEach((link) => {
-            link.addEventListener('click', () => toggleBerandaSidebar(false));
+    if (sheet) {
+        sheet.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', () => toggleBerandaSheet(false));
         });
     }
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') toggleBerandaSidebar(false);
+        if (e.key === 'Escape') toggleBerandaSheet(false);
     });
 }
 
