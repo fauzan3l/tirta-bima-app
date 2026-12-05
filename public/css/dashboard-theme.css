@@ -1,0 +1,278 @@
+/* public/css/dashboard-theme.css — Crisp Modern Dashboard CSS + Dark Mode */
+
+:root {
+    --tb-navy: #0b2447;
+    --tb-sidebar: #0e1e36;
+    --tb-blue: #0275d8;
+    --tb-sky: #38bdf8;
+    --tb-bg: #f5f7fa;
+    --tb-border: #e2e8f0;
+}
+
+/* Scrollbar minimalis */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Canvas & struktur kartu lebih tajam dan tidak bubbly seperti template AI */
+body {
+    background-color: var(--tb-bg) !important;
+}
+
+main .rounded-3xl,
+.fixed .rounded-3xl {
+    border-radius: 0.75rem !important;
+}
+
+main .rounded-2xl,
+.fixed .rounded-2xl {
+    border-radius: 0.625rem !important;
+}
+
+main .rounded-xl {
+    border-radius: 0.5rem !important;
+}
+
+main .shadow-xl,
+main .shadow-lg,
+main .shadow-md,
+main .shadow-sm {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Sidebar rapi dengan indikator garis kiri di item aktif */
+aside#admin-sidebar,
+aside#pelatih-sidebar,
+aside#murid-sidebar {
+    background-color: var(--tb-sidebar) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: none !important;
+}
+
+aside nav button {
+    border-radius: 0.5rem !important;
+    font-weight: 600;
+}
+
+/* Label kategori sidebar */
+.sidebar-group-label {
+    padding: 0 0.875rem 0.375rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+aside nav > div + div {
+    padding-top: 0.875rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Judul section dashboard dengan aksen garis kiri */
+main section > div:first-child > div > h3,
+main section > div:first-child h3 {
+    letter-spacing: -0.01em;
+}
+
+main section > .bg-white:first-child {
+    border-left: 3px solid var(--tb-blue);
+}
+
+aside nav button.is-active,
+aside nav button.bg-\[\#0275d8\] {
+    background-color: rgba(2, 117, 216, 0.22) !important;
+    color: #ffffff !important;
+    box-shadow: inset 3px 0 0 0 var(--tb-sky);
+}
+
+/* Header atas rata & bersih */
+header {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid var(--tb-border) !important;
+    box-shadow: none !important;
+}
+
+/* Tabel terstruktur */
+main table {
+    border-collapse: collapse;
+}
+
+main thead tr {
+    background-color: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+main thead th {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+main tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+main tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Input & tombol lebih presisi */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+    border-radius: 0.5rem !important;
+}
+
+/* =========================================================
+   DARK MODE (html.dark) — Sinkron dengan Beranda & Login
+========================================================= */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body {
+    background-color: #07111f !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #07111f;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #1e3a5f;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #38bdf8;
+}
+
+html.dark aside#admin-sidebar,
+html.dark aside#pelatih-sidebar,
+html.dark aside#murid-sidebar {
+    background-color: #091526 !important;
+    border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark header {
+    background-color: #0d1b2f !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+
+/* Permukaan kartu, modal, dan tabel */
+html.dark .bg-white {
+    background-color: #0d1b2f !important;
+    border-color: rgba(148, 163, 184, 0.15) !important;
+}
+
+html.dark main thead tr {
+    background-color: #11233d !important;
+    border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark main thead th {
+    color: #94a3b8 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80 {
+    background-color: #11233d !important;
+    border-color: rgba(148, 163, 184, 0.15) !important;
+}
+
+html.dark .bg-slate-100 {
+    background-color: #162c4d !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark .bg-sky-50 {
+    background-color: rgba(2, 117, 216, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.25) !important;
+}
+
+html.dark .bg-emerald-50 {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+html.dark .bg-amber-50 {
+    background-color: rgba(245, 158, 11, 0.14) !important;
+    border-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+html.dark .bg-red-50 {
+    background-color: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+/* Teks & Border */
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-\[\#0b2447\] {
+    color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+    color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+    color: #94a3b8 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+    border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+/* Input, Select, Textarea di Dark Mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark select,
+html.dark textarea {
+    background-color: #11233d !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    color: #f8fafc !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #64748b !important;
+}
+
+/* Tabel hover di Dark Mode */
+html.dark main tbody tr:hover {
+    background-color: rgba(56, 189, 248, 0.06) !important;
+}
+
+/* Tombol Theme Toggle di Header */
+html.dark .dash-theme-btn {
+    background-color: #162c4d !important;
+    border-color: rgba(56, 189, 248, 0.25) !important;
+    color: #38bdf8 !important;
+}

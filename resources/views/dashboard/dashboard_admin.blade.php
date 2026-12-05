@@ -13,12 +13,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Tirta Bima — Dashboard Admin</title>
+    <title>Tirta Bima Swimming Club</title>
     <link rel="icon" type="image/jpeg" href="{{ $logoUrl }}">
 
     <!-- Tailwind CSS, Font Awesome & HTML5 QR Code Scanner -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin-dashboard.css">
+    <link rel="stylesheet" href="/css/dashboard-theme.css">
     <script src="https://unpkg.com/html5-qrcode"></script>
 </head>
 <body class="bg-slate-100 min-h-[100dvh] font-sans antialiased text-slate-800 flex flex-col md:flex-row">
@@ -46,14 +48,17 @@
             </div>
 
             <!-- Profil Admin -->
+            @php $adminFoto = !empty(Auth::user()->foto) ? asset(Auth::user()->foto) : null; @endphp
             <div class="px-4 sm:px-5 py-3.5 border-b border-slate-700/40 bg-white/5">
                 <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
+                    <div class="w-9 h-9 rounded-full overflow-hidden bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
+                        <img data-user-avatar-img src="{{ $adminFoto ?? '' }}" alt="Foto Admin"
+                            class="w-full h-full object-cover {{ $adminFoto ? '' : 'hidden' }}">
+                        <span data-user-avatar-fallback class="{{ $adminFoto ? 'hidden' : '' }}">{{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}</span>
                     </div>
                     <div class="overflow-hidden">
-                        <p class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Administrator' }}</p>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+                        <p data-user-name class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Administrator' }}</p>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-sky-400/20 text-sky-300 border border-sky-400/30">
                             Super Admin
                         </span>
                     </div>
@@ -61,18 +66,20 @@
             </div>
 
             <!-- Menu Sidebar -->
-            <nav class="p-3 sm:p-4 space-y-1 text-xs font-medium">
+            <nav class="p-3 sm:p-4 text-xs font-medium space-y-4">
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Utama</p>
                 <button onclick="switchAdminTab('beranda')" id="btn-admin-beranda" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition bg-[#0275d8] text-white">
                     <i class="fa-solid fa-table-columns text-sm w-5 text-center"></i>
                     <span>Beranda Admin</span>
                 </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Presensi</p>
                 <button onclick="switchAdminTab('scan-qr')" id="btn-admin-scan-qr" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-qrcode text-sm w-5 text-center text-emerald-400"></i>
                     <span>Scan QR Absensi</span>
-                </button>
-                <button onclick="switchAdminTab('event')" id="btn-admin-event" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
-                    <i class="fa-solid fa-trophy text-sm w-5 text-center text-sky-400"></i>
-                    <span>Daftar Event</span>
                 </button>
                 <button onclick="switchAdminTab('kehadiran-atlet')" id="btn-admin-kehadiran-atlet" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-person-swimming text-sm w-5 text-center"></i>
@@ -82,7 +89,18 @@
                     <i class="fa-solid fa-chalkboard-user text-sm w-5 text-center"></i>
                     <span>Kehadiran Pelatih</span>
                 </button>
+                </div>
 
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Konten Klub</p>
+                <button onclick="switchAdminTab('event')" id="btn-admin-event" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
+                    <i class="fa-solid fa-trophy text-sm w-5 text-center text-sky-400"></i>
+                    <span>Daftar Event</span>
+                </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Manajemen Akun</p>
                 <button onclick="switchAdminTab('akun-pelatih')" id="btn-admin-akun-pelatih" class="admin-nav-tab w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-user-tie text-sm w-5 text-center"></i>
                     <span>Akun Pelatih</span>
@@ -91,10 +109,16 @@
                     <i class="fa-solid fa-users text-sm w-5 text-center"></i>
                     <span>Akun Atlet</span>
                 </button>
+                </div>
             </nav>
         </div>
 
-        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0">
+        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0 space-y-2">
+            <button type="button" onclick="openAccountModal()"
+                class="w-full bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
+                <i class="fa-solid fa-user-gear"></i>
+                <span>Setting Akun</span>
+            </button>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit" class="w-full bg-white/10 hover:bg-red-600/90 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
@@ -118,15 +142,22 @@
                     <p id="admin-page-subtitle" class="text-xs text-slate-500 truncate">Ringkasan operasional klub, kehadiran, dan manajemen akun</p>
                 </div>
             </div>
-            <div onclick="bukaKalenderAdmin()" title="Klik untuk ganti tanggal & lihat riwayat"
-                class="relative cursor-pointer select-none shrink-0 flex items-center space-x-2 text-xs text-slate-600 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3.5 py-2 rounded-xl border border-slate-200 transition">
-                <i class="fa-regular fa-calendar-check text-sky-600"></i>
-                <span class="font-semibold">{{ $formattedDate ?? date('d F Y') }}</span>
-                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
-                <input type="date" id="admin-filter-tanggal"
-                    value="{{ $selectedDate ?? date('Y-m-d') }}"
-                    onchange="gantiTanggalAdmin(this.value)"
-                    class="sr-only">
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-theme-toggle aria-label="Ganti mode gelap atau terang" aria-pressed="false"
+                    class="dash-theme-btn inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 transition">
+                    <i class="fa-solid fa-moon theme-icon text-xs"></i>
+                    <span class="theme-label hidden sm:inline font-semibold">Gelap</span>
+                </button>
+                <div onclick="bukaKalenderAdmin()" title="Klik untuk ganti tanggal & lihat riwayat"
+                    class="relative cursor-pointer select-none shrink-0 flex items-center space-x-2 text-xs text-slate-600 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3.5 py-2 rounded-xl border border-slate-200 transition">
+                    <i class="fa-regular fa-calendar-check text-sky-600"></i>
+                    <span class="font-semibold">{{ $formattedDate ?? date('d F Y') }}</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    <input type="date" id="admin-filter-tanggal"
+                        value="{{ $selectedDate ?? date('Y-m-d') }}"
+                        onchange="gantiTanggalAdmin(this.value)"
+                        class="sr-only">
+                </div>
             </div>
         </header>
 
@@ -206,7 +237,7 @@
                 <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Kehadiran Atlet — {{ $formattedDate ?? date('d F Y') }}</h3>
+                            <h3 class="text-base font-bold text-slate-900">Kehadiran Atlet</h3>
                             <p class="text-xs text-slate-500">Rekap presensi atlet pada tanggal terpilih</p>
                         </div>
                         <button type="button" onclick="openAdminPresensiModal('murid')"
@@ -270,7 +301,7 @@
                 <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Kehadiran Pelatih — {{ $formattedDate ?? date('d F Y') }}</h3>
+                            <h3 class="text-base font-bold text-slate-900">Kehadiran Pelatih</h3>
                             <p class="text-xs text-slate-500">Rekap presensi pelatih pada tanggal terpilih</p>
                         </div>
                         <button type="button" onclick="openAdminPresensiModal('pelatih')"
@@ -696,7 +727,10 @@
         </div>
     </div>
 
+    @include('dashboard.partials.account_modal')
+
     <!-- JavaScript Admin Terpisah -->
+    <script src="/js/dashboard-theme.js"></script>
     <script src="/js/admin-dashboard.js"></script>
 </body>
 </html>

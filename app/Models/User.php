@@ -17,6 +17,7 @@ class User extends Authenticatable
         'password',
         'role',
         'kelompok',
+        'foto',
         'barcode_token',
         'terms_accepted_at',
     ];

@@ -1,0 +1,132 @@
+/* public/css/auth.css */
+
+.auth-card {
+    position: relative;
+    overflow: hidden;
+}
+
+/* Panel Foto Sliding (>= lg) */
+.auth-photo-panel {
+    transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+    transform: translateX(100%);
+}
+
+.auth-card.is-register .auth-photo-panel {
+    transform: translateX(0%);
+}
+
+/* Transisi Halus Kolom Form */
+.auth-form-col {
+    transition: opacity 0.35s ease, transform 0.45s ease;
+}
+
+@media (min-width: 1024px) {
+    .auth-card:not(.is-register) .auth-register-col {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(20px);
+    }
+
+    .auth-card.is-register .auth-login-col {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-20px);
+    }
+}
+
+@media (max-width: 1023px) {
+    .auth-card:not(.is-register) .auth-register-col {
+        display: none;
+    }
+
+    .auth-card.is-register .auth-login-col {
+        display: none;
+    }
+}
+
+/* Tab Mobile Switcher */
+.auth-mobile-tab.is-active {
+    background-color: #0b2447;
+    color: #ffffff;
+}
+
+/* =========================================================
+   DARK MODE (html.dark) — Sinkron dengan tb-theme Beranda
+========================================================= */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body {
+    background-color: #061121 !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark .auth-card {
+    background-color: #0c203d !important;
+    border-color: rgba(56, 189, 248, 0.16) !important;
+    box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.dark .auth-mobile-tabs {
+    background-color: #10294d !important;
+    border-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+html.dark .auth-mobile-tab.is-active {
+    background-color: #0275d8 !important;
+    color: #ffffff !important;
+}
+
+html.dark .text-\[\#0b2447\] {
+    color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+    color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+    color: #94a3b8 !important;
+}
+
+html.dark input[type="text"],
+html.dark input[type="email"],
+html.dark input[type="password"] {
+    background-color: #10294d !important;
+    border-color: rgba(56, 189, 248, 0.2) !important;
+    color: #f8fafc !important;
+}
+
+html.dark input::placeholder {
+    color: #64748b !important;
+}
+
+html.dark .auth-theme-btn,
+html.dark .auth-back-btn {
+    background-color: #0c203d !important;
+    border-color: rgba(56, 189, 248, 0.2) !important;
+    color: #cbd5e1 !important;
+}
+
+html.dark .auth-theme-btn:hover,
+html.dark .auth-back-btn:hover {
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+}
+
+html.dark .auth-submit-btn {
+    background-color: #0275d8 !important;
+}
+
+html.dark .auth-submit-btn:hover {
+    background-color: #0284c7 !important;
+}
+
+html.dark .auth-error-box {
+    background-color: rgba(127, 29, 29, 0.3) !important;
+    border-color: rgba(248, 113, 113, 0.35) !important;
+    color: #fecaca !important;
+}

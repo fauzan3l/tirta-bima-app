@@ -1,0 +1,355 @@
+/* public/css/beranda.css */
+
+:root {
+    --tb-navy: #0b2447;
+    --tb-navy-deep: #071426;
+    --tb-blue: #0275d8;
+    --tb-blue-hover: #025aa5;
+    --tb-sky: #38bdf8;
+    --tb-surface: #f1f5f9;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.beranda-section {
+    scroll-margin-top: 5.5rem;
+}
+
+@media (min-width: 1024px) {
+    .beranda-section {
+        scroll-margin-top: 6.25rem;
+    }
+}
+
+/* Scrollbar seragam dengan dashboard */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Header Halaman Sub-Beranda */
+.hero-canvas {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Overlay foto hero & kartu foto */
+.hero-photo-overlay {
+    background: linear-gradient(90deg, rgba(11, 36, 71, 0.92) 0%, rgba(11, 36, 71, 0.72) 50%, rgba(11, 36, 71, 0.28) 100%);
+}
+
+.photo-card-overlay {
+    background: linear-gradient(180deg, rgba(11, 36, 71, 0.05) 35%, rgba(11, 36, 71, 0.9) 100%);
+}
+
+/* Desktop Full-Width Navbar */
+.desktop-full-nav {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 2px 12px -6px rgba(11, 36, 71, 0.1);
+}
+
+.desktop-nav-link {
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.desktop-nav-link.is-active {
+    background-color: var(--tb-navy);
+    color: #ffffff;
+}
+
+.desktop-nav-link:not(.is-active):hover {
+    background-color: #f1f5f9;
+    color: var(--tb-blue);
+}
+
+/* Desktop Dropdown Menu */
+.nav-dropdown-panel {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+
+.nav-dropdown:hover .nav-dropdown-panel,
+.nav-dropdown:focus-within .nav-dropdown-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* Mobile Navbar 2 — Full-Width Bottom Bar */
+.mobile-bottom-bar {
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -4px 18px -8px rgba(11, 36, 71, 0.12);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-dock-item {
+    position: relative;
+    transition: color 0.16s ease;
+}
+
+.mobile-dock-item.is-active {
+    color: var(--tb-blue);
+}
+
+.mobile-dock-item.is-active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 9999px 9999px;
+    background-color: var(--tb-blue);
+}
+
+/* Scroll Reveal Halus */
+.reveal-up {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.reveal-up.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Program & Event Tab Switcher */
+.program-tab-btn {
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.program-tab-btn.is-active {
+    background-color: var(--tb-blue);
+    color: #ffffff;
+}
+
+.program-tab-btn:not(.is-active) {
+    color: #475569;
+}
+
+.program-tab-btn:not(.is-active):hover {
+    color: var(--tb-navy);
+    background-color: #f8fafc;
+}
+
+.program-panel {
+    animation: panelFade 0.2s ease;
+}
+
+@keyframes panelFade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* FAQ Accordion */
+.faq-chevron {
+    transition: transform 0.18s ease;
+}
+
+.faq-btn[aria-expanded="true"] .faq-chevron {
+    transform: rotate(180deg);
+}
+
+/* Hover Kartu Halus */
+.tb-card-lift {
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tb-card-lift:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 8px 20px -12px rgba(11, 36, 71, 0.16);
+}
+
+.theme-toggle-btn {
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal-up {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* =========================================================
+   DARK MODE (html.dark) — Palet Navy & Biru Tirta Bima
+========================================================= */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body {
+    background-color: #071426 !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #071426;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #1e3a5f;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #38bdf8;
+}
+
+html.dark .hero-canvas {
+    background-color: #0b1d36;
+    border-color: rgba(56, 189, 248, 0.14);
+}
+
+html.dark .desktop-full-nav {
+    background: rgba(9, 24, 48, 0.95);
+    border-color: rgba(51, 65, 85, 0.7) !important;
+    box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .desktop-full-nav .text-\[\#0b2447\] {
+    color: #f8fafc !important;
+}
+
+html.dark .desktop-nav-link:not(.is-active) {
+    color: #cbd5e1 !important;
+}
+
+html.dark .desktop-nav-link.is-active {
+    background-color: #0275d8;
+    color: #ffffff !important;
+}
+
+html.dark .desktop-nav-link:not(.is-active):hover {
+    background-color: rgba(56, 189, 248, 0.14);
+    color: #38bdf8 !important;
+}
+
+html.dark .nav-dropdown-panel {
+    background-color: #0c203d !important;
+    border-color: rgba(56, 189, 248, 0.18) !important;
+}
+
+html.dark .nav-dropdown-panel a {
+    color: #e2e8f0 !important;
+}
+
+html.dark .nav-dropdown-panel a:hover {
+    background-color: rgba(56, 189, 248, 0.14) !important;
+    color: #38bdf8 !important;
+}
+
+html.dark .mobile-bottom-bar {
+    background: rgba(9, 24, 48, 0.96);
+    border-color: rgba(51, 65, 85, 0.75) !important;
+    box-shadow: 0 -6px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .mobile-dock-item:not(.is-active) {
+    color: #94a3b8;
+}
+
+html.dark .mobile-dock-item.is-active {
+    color: #38bdf8;
+}
+
+html.dark .mobile-dock-item.is-active::before {
+    background-color: #38bdf8;
+}
+
+html.dark main .bg-white,
+html.dark footer.bg-white {
+    background-color: #0c203d !important;
+    border-color: rgba(56, 189, 248, 0.15) !important;
+}
+
+html.dark main .bg-slate-50,
+html.dark main .bg-sky-50,
+html.dark main .bg-sky-50\/70,
+html.dark main .bg-sky-50\/60 {
+    background-color: #10294d !important;
+    border-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+html.dark main .bg-slate-100 {
+    background-color: #14325c !important;
+    color: #e2e8f0 !important;
+}
+
+html.dark .text-\[\#0b2447\] {
+    color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+    color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+    color: #94a3b8 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-100,
+html.dark .border-slate-300,
+html.dark .border-sky-100,
+html.dark .border-sky-200 {
+    border-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgba(56, 189, 248, 0.12) !important;
+}
+
+html.dark .program-tab-btn:not(.is-active) {
+    color: #cbd5e1;
+}
+
+html.dark .program-tab-btn:not(.is-active):hover {
+    background-color: rgba(56, 189, 248, 0.14);
+    color: #ffffff;
+}
+
+html.dark .tb-card-lift:hover {
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    box-shadow: 0 10px 24px -14px rgba(2, 117, 216, 0.35);
+}
+
+html.dark .desktop-full-nav .theme-toggle-btn {
+    background-color: #14325c;
+    border-color: rgba(56, 189, 248, 0.25);
+    color: #38bdf8;
+}

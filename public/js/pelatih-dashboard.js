@@ -19,6 +19,10 @@ const pelatihTabInfo = {
         title: 'Daftar Event',
         subtitle: 'Jadwal kompetisi dan kejuaraan renang mendatang'
     },
+    'berita': {
+        title: 'Berita Klub',
+        subtitle: 'Publikasikan berita dan pengumuman yang tampil di halaman Beranda'
+    },
     'program-latihan': {
         title: 'Program Latihan',
         subtitle: 'Upload file program & keterangan latihan khusus Champions'
@@ -711,6 +715,96 @@ function hapusBestTime(id, nama) {
         alert(data.message || 'Catatan Best Time berhasil dihapus.');
     })
     .catch(err => alert('Gagal menghapus Best Time: ' + err.message));
+}
+
+function submitBerita(e) {
+    e.preventDefault();
+
+    const payload = {
+        judul: document.getElementById('berita_judul').value,
+        kategori: document.getElementById('berita_kategori').value,
+        tanggal: document.getElementById('berita_tanggal').value,
+        isi: document.getElementById('berita_isi').value
+    };
+
+    fetch('/pelatih/store-berita', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+        return data;
+    })
+    .then(data => {
+        const br = data.berita;
+        const container = document.getElementById('daftar-berita-container');
+        if (container && br) {
+            const emptyMsg = document.getElementById('empty-berita-msg');
+            if (emptyMsg) emptyMsg.remove();
+
+            const safeJudul = (br.judul || '').replace(/'/g, "\\'");
+            const card = document.createElement('div');
+            card.id = 'card-berita-' + br.id;
+            card.className = 'bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+            card.innerHTML = `
+                <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0275d8] border border-sky-200 font-bold uppercase">${br.kategori}</span>
+                        <span class="text-slate-400">${br.tanggal}</span>
+                        <span class="text-slate-400">&middot; ${br.penulis || 'Pelatih'}</span>
+                    </div>
+                    <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${br.judul}</h4>
+                    <p class="text-xs text-slate-500 line-clamp-2">${br.isi}</p>
+                </div>
+                <button type="button" onclick="hapusBerita(${br.id}, '${safeJudul}')"
+                    class="self-end sm:self-center shrink-0 bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs border border-red-200 transition" title="Hapus Berita">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            `;
+            container.prepend(card);
+        }
+
+        closeModal('modal-berita');
+        e.target.reset();
+        alert(data.message || 'Berita berhasil dipublikasikan ke beranda.');
+    })
+    .catch(err => alert('Gagal menambah berita: ' + err.message));
+}
+
+function hapusBerita(id, judul) {
+    if (!confirm(`Yakin ingin menghapus berita "${judul}"?`)) return;
+
+    fetch(`/pelatih/berita/${id}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        }
+    })
+    .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Gagal menghapus (${res.status})`);
+        return data;
+    })
+    .then(data => {
+        const card = document.getElementById('card-berita-' + id);
+        if (card) card.remove();
+
+        const container = document.getElementById('daftar-berita-container');
+        if (container && container.children.length === 0) {
+            container.innerHTML = `<div id="empty-berita-msg" class="bg-white rounded-3xl p-8 border border-slate-200 text-center text-xs text-slate-400">Belum ada berita klub yang dipublikasikan.</div>`;
+        }
+
+        alert(data.message || 'Berita berhasil dihapus.');
+    })
+    .catch(err => alert('Gagal menghapus berita: ' + err.message));
 }
 
 document.addEventListener('DOMContentLoaded', () => {

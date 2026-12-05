@@ -8,9 +8,11 @@ use App\Models\DataAtlet;
 use App\Models\ProgramLatihan;
 use App\Models\BestTime;
 use App\Models\Event;
+use App\Models\Berita;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
@@ -85,6 +87,7 @@ class DashboardController extends Controller
             $dataAtlet = DataAtlet::where('kelompok', $coachKelompok)->orderByDesc('id')->get();
             $programs  = $isChampions ? ProgramLatihan::orderByDesc('tanggal')->orderByDesc('id')->get() : collect();
             $bestTimes = $isChampions ? BestTime::orderByDesc('tanggal')->orderByDesc('id')->get() : collect();
+            $beritas   = Berita::orderByDesc('tanggal')->orderByDesc('id')->get();
 
             return view('dashboard/dashboard_pelatih', compact(
                 'athletes',
@@ -93,6 +96,7 @@ class DashboardController extends Controller
                 'dataAtlet',
                 'programs',
                 'bestTimes',
+                'beritas',
                 'events',
                 'selectedDate',
                 'formattedDate',
@@ -397,6 +401,125 @@ public function storeEvent(Request $request)
         return response()->json([
             'success' => true,
             'message' => 'Event berhasil dihapus.',
+        ]);
+    }
+
+    public function storeBerita(Request $request)
+    {
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Hanya Admin atau Pelatih yang dapat menambah berita.'], 403);
+        }
+
+        $validated = $request->validate([
+            'judul'    => 'required|string|max:255',
+            'kategori' => 'required|string|max:100',
+            'isi'      => 'required|string',
+            'tanggal'  => 'required|date',
+        ]);
+
+        $berita = Berita::create([
+            'user_id'  => $user->id,
+            'judul'    => $validated['judul'],
+            'kategori' => $validated['kategori'],
+            'isi'      => $validated['isi'],
+            'penulis'  => $user->name ?? 'Pelatih Klub',
+            'tanggal'  => $validated['tanggal'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berita berhasil dipublikasikan ke beranda.',
+            'berita'  => $berita,
+        ]);
+    }
+
+    public function deleteBerita($id)
+    {
+        $user = Auth::user();
+        $isAllowed = in_array(($user->role ?? ''), ['admin', 'pelatih'], true);
+
+        if (!$isAllowed) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $berita = Berita::find($id);
+
+        if (!$berita) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berita tidak ditemukan.',
+            ], 404);
+        }
+
+        $berita->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berita berhasil dihapus.',
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'phone'    => 'nullable|string|max:30',
+            'password' => 'nullable|string|min:8|confirmed',
+            'foto'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'name.required'      => 'Nama lengkap wajib diisi.',
+            'password.min'       => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'foto.image'         => 'File harus berupa gambar.',
+            'foto.mimes'         => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max'           => 'Ukuran foto maksimal 2MB.',
+        ]);
+
+        $user->name = $validated['name'];
+        if (array_key_exists('phone', $validated)) {
+            $user->phone = $validated['phone'];
+        }
+
+        if (!empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+
+        if ($request->hasFile('foto')) {
+            $uploadDir = public_path('uploads/profile');
+            if (!File::exists($uploadDir)) {
+                File::makeDirectory($uploadDir, 0755, true);
+            }
+
+            if (!empty($user->foto)) {
+                $oldPath = public_path($user->foto);
+                if (File::exists($oldPath)) {
+                    File::delete($oldPath);
+                }
+            }
+
+            $file = $request->file('foto');
+            $filename = 'user_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move($uploadDir, $filename);
+            $user->foto = 'uploads/profile/' . $filename;
+        }
+
+        $user->save();
+
+        return response()->json([
+            'success'  => true,
+            'message'  => 'Pengaturan akun berhasil disimpan.',
+            'user'     => [
+                'name'  => $user->name,
+                'phone' => $user->phone,
+                'foto'  => $user->foto,
+            ],
+            'foto_url' => $user->foto ? asset($user->foto) : null,
         ]);
     }
 }

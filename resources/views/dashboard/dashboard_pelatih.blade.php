@@ -16,7 +16,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Tirta Bima — Dashboard Pelatih</title>
+    <title>Tirta Bima Swimming Club</title>
     <link rel="icon" type="image/jpeg" href="{{ $logoUrl }}">
 
     <!-- Tailwind CSS & Font Awesome -->
@@ -25,6 +25,7 @@
 
     <!-- Custom CSS Terpisah -->
     <link rel="stylesheet" href="/css/pelatih-dashboard.css">
+    <link rel="stylesheet" href="/css/dashboard-theme.css">
 </head>
 <body class="bg-slate-100 min-h-[100dvh] font-sans antialiased text-slate-800 flex flex-col md:flex-row">
 
@@ -51,14 +52,17 @@
             </div>
 
             <!-- Profil User -->
+            @php $pelatihFoto = !empty(Auth::user()->foto) ? asset(Auth::user()->foto) : null; @endphp
             <div class="px-4 sm:px-5 py-3.5 border-b border-slate-700/40 bg-white/5">
                 <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'P', 0, 1)) }}
+                    <div class="w-9 h-9 rounded-full overflow-hidden bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
+                        <img data-user-avatar-img src="{{ $pelatihFoto ?? '' }}" alt="Foto Pelatih"
+                            class="w-full h-full object-cover {{ $pelatihFoto ? '' : 'hidden' }}">
+                        <span data-user-avatar-fallback class="{{ $pelatihFoto ? 'hidden' : '' }}">{{ strtoupper(substr(Auth::user()->name ?? 'P', 0, 1)) }}</span>
                     </div>
                     <div class="overflow-hidden">
-                        <p class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Coach' }}</p>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide {{ $isChampions ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40' : 'bg-sky-400/20 text-sky-300 border border-sky-400/30' }}">
+                        <p data-user-name class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Coach' }}</p>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide bg-sky-400/20 text-sky-300 border border-sky-400/30">
                             Kelompok {{ $coachKelompok }}
                         </span>
                     </div>
@@ -66,11 +70,17 @@
             </div>
 
             <!-- Menu Sidebar -->
-            <nav class="p-3 sm:p-4 space-y-1 text-xs font-medium">
+            <nav class="p-3 sm:p-4 text-xs font-medium space-y-4">
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Utama</p>
                 <button onclick="switchTab('beranda')" id="btn-beranda" class="nav-tab is-active w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition bg-[#0275d8] text-white">
                     <i class="fa-solid fa-table-columns text-sm w-5 text-center"></i>
                     <span>Beranda Pelatih</span>
                 </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Atlet Bimbingan</p>
                 <button onclick="switchTab('kehadiran-atlet')" id="btn-kehadiran-atlet" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-clipboard-user text-sm w-5 text-center"></i>
                     <span>Kehadiran Atlet</span>
@@ -79,12 +89,23 @@
                     <i class="fa-solid fa-id-card text-sm w-5 text-center"></i>
                     <span>Data Atlet</span>
                 </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Konten Klub</p>
                 <button onclick="switchTab('event')" id="btn-event" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-trophy text-sm w-5 text-center text-sky-400"></i>
                     <span>Daftar Event</span>
                 </button>
+                <button onclick="switchTab('berita')" id="btn-berita" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
+                    <i class="fa-regular fa-newspaper text-sm w-5 text-center text-emerald-400"></i>
+                    <span>Berita Klub</span>
+                </button>
+                </div>
 
                 @if($isChampions)
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Kelas Champions</p>
                     <button onclick="switchTab('program-latihan')" id="btn-program-latihan" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                         <i class="fa-solid fa-dumbbell text-sm w-5 text-center text-amber-400"></i>
                         <span>Program Latihan</span>
@@ -93,11 +114,17 @@
                         <i class="fa-solid fa-stopwatch text-sm w-5 text-center text-amber-400"></i>
                         <span>Best Time</span>
                     </button>
+                </div>
                 @endif
             </nav>
         </div>
 
-        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0">
+        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0 space-y-2">
+            <button type="button" onclick="openAccountModal()"
+                class="w-full bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
+                <i class="fa-solid fa-user-gear"></i>
+                <span>Setting Akun</span>
+            </button>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit" class="w-full bg-white/10 hover:bg-red-600/90 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
@@ -121,15 +148,22 @@
                     <p id="page-subtitle" class="text-xs text-slate-500 truncate">Monitoring atlet bimbingan & jadwal sesi renang</p>
                 </div>
             </div>
-            <div onclick="bukaKalenderTanggal()" title="Klik untuk ganti tanggal & lihat riwayat"
-                class="relative cursor-pointer select-none shrink-0 flex items-center space-x-2 text-xs text-slate-600 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3.5 py-2 rounded-xl border border-slate-200 transition">
-                <i class="fa-regular fa-calendar-check text-sky-600"></i>
-                <span class="font-semibold">{{ $formattedDate ?? date('d F Y') }}</span>
-                <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
-                <input type="date" id="filter-tanggal"
-                    value="{{ $selectedDate ?? date('Y-m-d') }}"
-                    onchange="gantiTanggalRiwayat(this.value)"
-                    class="sr-only">
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-theme-toggle aria-label="Ganti mode gelap atau terang" aria-pressed="false"
+                    class="dash-theme-btn inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 transition">
+                    <i class="fa-solid fa-moon theme-icon text-xs"></i>
+                    <span class="theme-label hidden sm:inline font-semibold">Gelap</span>
+                </button>
+                <div onclick="bukaKalenderTanggal()" title="Klik untuk ganti tanggal & lihat riwayat"
+                    class="relative cursor-pointer select-none shrink-0 flex items-center space-x-2 text-xs text-slate-600 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3.5 py-2 rounded-xl border border-slate-200 transition">
+                    <i class="fa-regular fa-calendar-check text-sky-600"></i>
+                    <span class="font-semibold">{{ $formattedDate ?? date('d F Y') }}</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    <input type="date" id="filter-tanggal"
+                        value="{{ $selectedDate ?? date('Y-m-d') }}"
+                        onchange="gantiTanggalRiwayat(this.value)"
+                        class="sr-only">
+                </div>
             </div>
         </header>
 
@@ -173,7 +207,7 @@
                 <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Catatan Kehadiran Atlet — {{ $formattedDate ?? date('d F Y') }}</h3>
+                            <h3 class="text-base font-bold text-slate-900">Catatan Kehadiran Atlet</h3>
                             <p class="text-xs text-slate-500">Daftar presensi atlet bimbingan pada tanggal terpilih</p>
                         </div>
                         <button type="button" onclick="openModal('modal-kehadiran')"
@@ -227,7 +261,7 @@
                 <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Daftar Data Atlet — {{ $coachKelompok }}</h3>
+                            <h3 class="text-base font-bold text-slate-900">Daftar Data Atlet</h3>
                             <p class="text-xs text-slate-500">Biodata lengkap, data fisik, serta sekolah dan kelas atlet</p>
                         </div>
                         <button type="button" onclick="openTambahDataAtlet()"
@@ -363,12 +397,54 @@
                 </div>
             </section>
 
+            <!-- TAB: BERITA KLUB (Tampil di Beranda) -->
+            <section id="tab-berita" class="dashboard-panel space-y-6 hidden">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Berita &amp; Pengumuman Klub</h3>
+                        <p class="text-xs text-slate-500">Berita yang dipublikasikan di sini akan langsung tampil di halaman Beranda dan Berita</p>
+                    </div>
+                    <button type="button" onclick="openModal('modal-berita')"
+                        class="inline-flex items-center justify-center space-x-2 bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Tambah Berita</span>
+                    </button>
+                </div>
+
+                <div id="daftar-berita-container" class="space-y-3.5">
+                    @forelse($beritas ?? [] as $br)
+                        @php
+                            $brDate = \Carbon\Carbon::parse($br->tanggal, 'Asia/Jakarta')->locale('id')->translatedFormat('d M Y');
+                        @endphp
+                        <div id="card-berita-{{ $br->id }}" class="bg-white text-slate-800 rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-sky-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0275d8] border border-sky-200 font-bold uppercase">{{ $br->kategori }}</span>
+                                    <span class="text-slate-400">{{ $brDate }}</span>
+                                    <span class="text-slate-400">&middot; {{ $br->penulis ?? 'Pelatih' }}</span>
+                                </div>
+                                <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">{{ $br->judul }}</h4>
+                                <p class="text-xs text-slate-500 line-clamp-2">{{ $br->isi }}</p>
+                            </div>
+                            <button type="button" onclick="hapusBerita({{ $br->id }}, '{{ addslashes($br->judul) }}')"
+                                class="self-end sm:self-center shrink-0 bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs border border-red-200 transition" title="Hapus Berita">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    @empty
+                        <div id="empty-berita-msg" class="bg-white rounded-3xl p-8 border border-slate-200 text-center text-xs text-slate-400">
+                            Belum ada berita klub yang dipublikasikan.
+                        </div>
+                    @endforelse
+                </div>
+            </section>
+
             @if($isChampions)
                 <!-- TAB 5: PROGRAM LATIHAN -->
                 <section id="tab-program-latihan" class="dashboard-panel space-y-6 hidden">
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Program Latihan — Champions</h3>
+                            <h3 class="text-base font-bold text-slate-900">Program Latihan</h3>
                             <p class="text-xs text-slate-500">Program latihan mingguan khusus kelompok Champions beserta file unduhan</p>
                         </div>
                         <button type="button" onclick="openModal('modal-program')"
@@ -442,7 +518,7 @@
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                             <div>
-                                <h3 class="text-base font-bold text-slate-900">Catatan Best Time — Champions</h3>
+                                <h3 class="text-base font-bold text-slate-900">Catatan Best Time</h3>
                                 <p class="text-xs text-slate-500">Rekam jejak waktu terbaik atlet kelompok Champions berdasarkan gaya dan jarak</p>
                             </div>
                             <button type="button" onclick="openModal('modal-best-time')"
@@ -805,7 +881,58 @@
         </div>
     @endif
 
+    <!-- MODAL TAMBAH BERITA -->
+    <div id="modal-berita" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-base font-bold text-slate-900">Publikasikan Berita ke Beranda</h3>
+                <button type="button" onclick="closeModal('modal-berita')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="submitBerita(event)" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Judul Berita</label>
+                    <input type="text" id="berita_judul" required placeholder="Contoh: Jadwal Ujian Kenaikan Tingkat"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+                        <select id="berita_kategori" required class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 bg-white">
+                            <option value="Pembinaan">Pembinaan</option>
+                            <option value="Kompetisi">Kompetisi</option>
+                            <option value="Klub">Klub</option>
+                            <option value="Pengumuman">Pengumuman</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tanggal</label>
+                        <input type="date" id="berita_tanggal" required value="{{ date('Y-m-d') }}"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Isi Berita</label>
+                    <textarea id="berita_isi" rows="4" required placeholder="Tulis informasi atau pengumuman lengkap untuk atlet dan orang tua..."
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-berita')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="bg-[#0275d8] hover:bg-sky-600 text-white font-semibold px-5 py-2 rounded-xl transition">
+                        Publikasikan Berita
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @include('dashboard.partials.account_modal')
+
     <!-- JavaScript Terpisah -->
+    <script src="/js/dashboard-theme.js"></script>
     <script src="/js/pelatih-dashboard.js"></script>
 </body>
 </html>

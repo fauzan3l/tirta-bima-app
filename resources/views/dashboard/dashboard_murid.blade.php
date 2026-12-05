@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tirta Bima — Dashboard Atlet</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Tirta Bima Swimming Club</title>
     <link rel="icon" type="image/jpeg" href="{{ $logoUrl }}">
 
     <!-- Tailwind CSS & Font Awesome -->
@@ -21,6 +22,7 @@
 
     <!-- Custom CSS Terpisah -->
     <link rel="stylesheet" href="/css/murid-dashboard.css">
+    <link rel="stylesheet" href="/css/dashboard-theme.css">
 </head>
 <body class="bg-slate-100 min-h-[100dvh] font-sans antialiased text-slate-800 flex flex-col md:flex-row">
 
@@ -47,14 +49,17 @@
             </div>
 
             <!-- Profil User -->
+            @php $muridFoto = !empty(Auth::user()->foto) ? asset(Auth::user()->foto) : null; @endphp
             <div class="px-4 sm:px-5 py-3.5 border-b border-slate-700/40 bg-white/5">
                 <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name ?? 'M', 0, 1)) }}
+                    <div class="w-9 h-9 rounded-full overflow-hidden bg-sky-500/20 border border-sky-400 flex items-center justify-center text-sky-300 font-bold text-sm shrink-0">
+                        <img data-user-avatar-img src="{{ $muridFoto ?? '' }}" alt="Foto Atlet"
+                            class="w-full h-full object-cover {{ $muridFoto ? '' : 'hidden' }}">
+                        <span data-user-avatar-fallback class="{{ $muridFoto ? 'hidden' : '' }}">{{ strtoupper(substr(Auth::user()->name ?? 'M', 0, 1)) }}</span>
                     </div>
                     <div class="overflow-hidden">
-                        <p class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Member Tirta' }}</p>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border {{ $isChampions ? 'bg-amber-400/20 text-amber-300 border-amber-400/40' : 'bg-emerald-400/20 text-emerald-300 border-emerald-400/30' }}">
+                        <p data-user-name class="text-xs font-semibold text-white truncate">{{ Auth::user()->name ?? 'Member Tirta' }}</p>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border bg-sky-400/20 text-sky-300 border-sky-400/30">
                             Kelompok {{ $muridKelompok }}
                         </span>
                     </div>
@@ -62,11 +67,17 @@
             </div>
 
             <!-- Menu Sidebar -->
-            <nav class="p-3 sm:p-4 space-y-1 text-xs font-medium">
+            <nav class="p-3 sm:p-4 text-xs font-medium space-y-4">
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Utama</p>
                 <button onclick="switchTab('beranda')" id="btn-beranda" class="nav-tab is-active w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition bg-[#0275d8] text-white">
                     <i class="fa-solid fa-table-columns text-sm w-5 text-center"></i>
                     <span>Beranda Dashboard</span>
                 </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Aktivitas Saya</p>
                 <button onclick="switchTab('kehadiran-atlet')" id="btn-kehadiran-atlet" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-qrcode text-sm w-5 text-center"></i>
                     <span>Kartu QR & Riwayat</span>
@@ -75,14 +86,24 @@
                     <i class="fa-solid fa-stopwatch text-sm w-5 text-center text-amber-400"></i>
                     <span>Best Time Saya</span>
                 </button>
+                </div>
+
+                <div class="space-y-1">
+                <p class="sidebar-group-label">Informasi Klub</p>
                 <button onclick="switchTab('event')" id="btn-event" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                     <i class="fa-solid fa-trophy text-sm w-5 text-center text-sky-400"></i>
                     <span>Daftar Event</span>
                 </button>
+                </div>
             </nav>
         </div>
 
-        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0">
+        <div class="p-3 sm:p-4 border-t border-slate-700/60 shrink-0 space-y-2">
+            <button type="button" onclick="openAccountModal()"
+                class="w-full bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
+                <i class="fa-solid fa-user-gear"></i>
+                <span>Setting Akun</span>
+            </button>
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit" class="w-full bg-white/10 hover:bg-red-600/90 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center space-x-2 border border-white/10">
@@ -106,8 +127,15 @@
                     <p id="page-subtitle" class="text-xs text-slate-500 truncate">Ringkasan aktivitas dan presensi latihan</p>
                 </div>
             </div>
-            <div class="shrink-0 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-                <i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i> {{ $formattedDate ?? date('d F Y') }}
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-theme-toggle aria-label="Ganti mode gelap atau terang" aria-pressed="false"
+                    class="dash-theme-btn inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 transition">
+                    <i class="fa-solid fa-moon theme-icon text-xs"></i>
+                    <span class="theme-label hidden sm:inline font-semibold">Gelap</span>
+                </button>
+                <div class="shrink-0 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i> {{ $formattedDate ?? date('d F Y') }}
+                </div>
             </div>
         </header>
 
@@ -300,7 +328,10 @@
         </main>
     </div>
 
+    @include('dashboard.partials.account_modal')
+
     <!-- JavaScript Terpisah -->
+    <script src="/js/dashboard-theme.js"></script>
     <script src="/js/murid-dashboard.js"></script>
 </body>
 </html>

@@ -1,145 +1,262 @@
 @php
     $logoUrl = asset('images/logo-tbsc.jpeg');
+    $fotoKolam = 'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=1400&q=80';
+
+    $startRegister = ($initialMode ?? 'login') === 'register'
+        || $errors->has('name')
+        || $errors->has('terms')
+        || old('name') !== null;
 @endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tirta Bima — Masuk</title>
+    <title>{{ $startRegister ? 'Daftar' : 'Masuk' }} — Tirta Bima Swimming Club</title>
     <link rel="icon" type="image/jpeg" href="{{ $logoUrl }}">
-    <!-- Tailwind CSS & Font Awesome -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/auth.css">
 </head>
-<body class="bg-slate-100 flex items-center justify-center min-h-[100dvh] p-4 sm:p-6 lg:p-8 font-sans antialiased text-slate-800">
+<body class="bg-slate-100 min-h-[100dvh] flex flex-col justify-between px-4 py-6 sm:px-6 sm:py-8 font-sans antialiased text-slate-800">
 
-    <div class="bg-white rounded-3xl shadow-xl overflow-hidden max-w-5xl w-full flex flex-col md:flex-row md:min-h-[640px]">
+    {{-- Top Bar Tunggal (Logo + Mode Gelap + Kembali ke Beranda) --}}
+    <header class="w-full max-w-5xl mx-auto flex items-center justify-between gap-3">
+        <a href="{{ route('beranda') }}" class="flex items-center gap-2.5">
+            <img src="{{ $logoUrl }}" alt="Logo Tirta Bima Swimming Club"
+                class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0">
+            <div class="leading-tight">
+                <span class="block text-sm font-extrabold text-[#0b2447]">Tirta Bima</span>
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-[#0275d8]">Swimming Club</span>
+            </div>
+        </a>
 
-        <!-- Sisi Kiri: Brand & Info Klub (Khusus Mode Web / Desktop) -->
-        <div class="hidden md:flex bg-[#0b2447] text-white p-12 md:w-5/12 flex-col justify-between relative overflow-hidden">
-            <div>
-                <div class="flex items-center space-x-3 text-lg font-semibold tracking-wide">
-                    <img src="{{ $logoUrl }}" alt="Logo Tirta Bima Swimming Club"
-                        class="w-11 h-11 rounded-xl object-contain bg-white p-1 shrink-0 shadow-sm">
-                    <span class="leading-tight">Tirta Bima Swimming Club</span>
-                </div>
+        <div class="flex items-center gap-2">
+            <button type="button" data-theme-toggle aria-label="Ganti mode gelap atau terang" aria-pressed="false"
+                class="auth-theme-btn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-[#0b2447] hover:border-[#0275d8] transition">
+                <i class="fa-solid fa-moon theme-icon text-xs"></i>
+                <span class="theme-label hidden sm:inline">Gelap</span>
+            </button>
+            <a href="{{ route('beranda') }}"
+                class="auth-back-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-[#0b2447] hover:border-[#0275d8] transition">
+                <span>&larr; Beranda</span>
+            </a>
+        </div>
+    </header>
 
-                <div class="mt-12">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Kolam Renang & Komunitas</span>
-                    <h1 class="text-3xl md:text-4xl font-bold mt-2 leading-tight">
-                        Jeda sejenak.<br>Segarkan harimu.
-                    </h1>
-                    <p class="text-slate-300 text-sm mt-4 leading-relaxed">
-                        Kembali ke air, kembali ke diri sendiri. Atur kunjungan dan nikmati waktu berenangmu bersama Tirta.
+    {{-- Card Utama Sliding (Login Kiri, Daftar Kanan, Foto Bergeser) --}}
+    <main class="w-full max-w-5xl mx-auto my-6">
+        {{-- Switcher Tab Khusus Mobile (< lg) --}}
+        <div class="lg:hidden auth-mobile-tabs bg-white border border-slate-200 p-1 rounded-xl grid grid-cols-2 gap-1 mb-4">
+            <button type="button" data-auth-switch="login"
+                class="auth-mobile-tab {{ !$startRegister ? 'is-active' : 'text-slate-600' }} py-2.5 rounded-lg text-xs font-bold transition">
+                Masuk
+            </button>
+            <button type="button" data-auth-switch="register"
+                class="auth-mobile-tab {{ $startRegister ? 'is-active' : 'text-slate-600' }} py-2.5 rounded-lg text-xs font-bold transition">
+                Daftar
+            </button>
+        </div>
+
+        <div id="auth-card"
+            data-login-url="{{ route('login') }}"
+            data-register-url="{{ route('register') }}"
+            class="auth-card bg-white rounded-2xl border border-slate-200 shadow-xl grid grid-cols-1 lg:grid-cols-2 lg:min-h-[580px] {{ $startRegister ? 'is-register' : '' }}">
+
+            {{-- SISI KIRI: FORM MASUK --}}
+            <div class="auth-form-col auth-login-col p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+                <div class="w-full max-w-sm mx-auto">
+                    <div class="mb-6">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-[#0275d8]">Portal Anggota</p>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0b2447] tracking-tight mt-1">Masuk ke Akun</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                            Gunakan email dan kata sandi yang terdaftar.
+                        </p>
+                    </div>
+
+                    @if ($errors->any() && !$startRegister)
+                        <div class="auth-error-box mb-5 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+                            <ul class="space-y-1">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <form action="{{ route('login') }}" method="POST" class="space-y-4">
+                        @csrf
+
+                        <div>
+                            <label for="login_email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
+                            <input type="email" id="login_email" name="email" value="{{ !$startRegister ? old('email') : '' }}" required
+                                placeholder="nama@email.com"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="login_password" class="block text-xs font-semibold text-slate-700">Kata sandi</label>
+                                @if (Route::has('password.request'))
+                                    <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#0275d8] hover:underline">
+                                        Lupa kata sandi?
+                                    </a>
+                                @endif
+                            </div>
+                            <div class="relative">
+                                <input type="password" id="login_password" name="password" required
+                                    placeholder="Masukkan kata sandi"
+                                    class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                                <button type="button" onclick="toggleAuthPassword('login_password', this)"
+                                    class="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-slate-500 hover:text-[#0b2447] transition">
+                                    Lihat
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-0.5">
+                            <input type="checkbox" name="remember" class="rounded border-slate-300 text-[#0275d8] focus:ring-[#0275d8]">
+                            <span>Ingat saya di perangkat ini</span>
+                        </label>
+
+                        <button type="submit"
+                            class="auth-submit-btn w-full bg-[#0b2447] hover:bg-[#0275d8] text-white font-bold text-sm py-3 rounded-xl transition">
+                            Masuk
+                        </button>
+                    </form>
+
+                    <p class="text-xs text-slate-500 text-center mt-6">
+                        Belum punya akun?
+                        <a href="{{ route('register') }}" data-auth-switch="register" class="font-bold text-[#0275d8] hover:underline">
+                            Daftar di sini
+                        </a>
                     </p>
                 </div>
             </div>
 
-            <!-- Ilustrasi Kolam Renang -->
-            <div class="my-8 flex justify-center">
-                <div class="w-64 h-32 rounded-full border-4 border-sky-400/80 bg-sky-600/30 relative flex items-center justify-center overflow-hidden">
-                    <div class="w-full border-t border-dashed border-sky-300/40 absolute top-1/3"></div>
-                    <div class="w-full border-t border-dashed border-sky-300/40 absolute bottom-1/3"></div>
-                    <div class="text-sky-200">
-                        <i class="fa-solid fa-person-swimming text-3xl"></i>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer Sisi Kiri -->
-            <div class="text-xs text-slate-400 flex justify-between items-center border-t border-slate-700/50 pt-4">
-                <span>Tirta Bima Swimming Club — Atlet Renang</span>
-                <span>SEJAK 2018</span>
-            </div>
-        </div>
-
-        <!-- Sisi Kanan: Form Login -->
-        <div class="p-6 sm:p-8 md:p-12 w-full md:w-7/12 flex flex-col justify-center">
-            <div class="max-w-md w-full mx-auto">
-                <div class="text-center mb-6">
-                    <div class="inline-flex items-center justify-center bg-white rounded-2xl p-2 border border-slate-200 shadow-sm mb-3">
-                        <img src="{{ $logoUrl }}" alt="Logo TBSC"
-                            class="w-16 h-12 sm:w-20 sm:h-14 object-contain">
-                    </div>
-                    <div>
-                        <span class="text-xs font-bold text-sky-600 uppercase tracking-widest">Masuk ke Tirta</span>
-                    </div>
-                    <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">Selamat datang kembali.</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masuk untuk merencanakan kunjungan berenang berikutnya.</p>
-                </div>
-
-                @if ($errors->any())
-                    <div class="mb-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-xs rounded">
-                        <ul class="list-disc list-inside">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <form action="{{ route('login') }}" method="POST" class="space-y-4">
-                    @csrf
-
-                    <!-- Input Email -->
-                    <div>
-                        <label for="email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
-                            placeholder="nama@email.com"
-                            class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-sm placeholder-slate-400">
+            {{-- SISI KANAN: FORM DAFTAR --}}
+            <div class="auth-form-col auth-register-col p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+                <div class="w-full max-w-sm mx-auto">
+                    <div class="mb-5">
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-[#0275d8]">Pendaftaran</p>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0b2447] tracking-tight mt-1">Buat Akun Baru</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1.5">
+                            Isi data di bawah untuk bergabung di Tirta Bima.
+                        </p>
                     </div>
 
-                    <!-- Input Password -->
-                    <div>
-                        <label for="password" class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi</label>
-                        <div class="relative">
-                            <input type="password" id="password" name="password" required
-                                placeholder="Masukkan kata sandi"
-                                class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-sm placeholder-slate-400 pr-24">
-                            <button type="button" onclick="togglePassword('password', 'icon-pass')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs text-slate-500 hover:text-slate-800 space-x-1">
-                                <i id="icon-pass" class="fa-regular fa-eye"></i>
-                                <span>Tampilkan</span>
-                            </button>
+                    @if ($errors->any() && $startRegister)
+                        <div class="auth-error-box mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+                            <ul class="space-y-1">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
                         </div>
-                    </div>
+                    @endif
 
-                    <!-- Ingat Saya & Lupa Kata Sandi -->
-                    <div class="flex items-center justify-between text-xs gap-2">
-                        <label class="flex items-center space-x-2 text-slate-600">
-                            <input type="checkbox" name="remember" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                            <span>Ingat saya</span>
+                    <form action="{{ route('register') }}" method="POST" class="space-y-3.5">
+                        @csrf
+
+                        <div>
+                            <label for="reg_name" class="block text-xs font-semibold text-slate-700 mb-1">Nama lengkap</label>
+                            <input type="text" id="reg_name" name="name" value="{{ $startRegister ? old('name') : '' }}" required
+                                placeholder="Nama lengkap Anda"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                        </div>
+
+                        <div>
+                            <label for="reg_email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                            <input type="email" id="reg_email" name="email" value="{{ $startRegister ? old('email') : '' }}" required
+                                placeholder="nama@email.com"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="reg_password" class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi</label>
+                                <div class="relative">
+                                    <input type="password" id="reg_password" name="password" required
+                                        placeholder="Min. 8 karakter"
+                                        class="w-full px-3.5 py-2.5 pr-14 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                                    <button type="button" onclick="toggleAuthPassword('reg_password', this)"
+                                        class="absolute inset-y-0 right-0 px-3 text-[11px] font-semibold text-slate-500 hover:text-[#0b2447]">
+                                        Lihat
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="reg_password_confirmation" class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi</label>
+                                <div class="relative">
+                                    <input type="password" id="reg_password_confirmation" name="password_confirmation" required
+                                        placeholder="Ulangi sandi"
+                                        class="w-full px-3.5 py-2.5 pr-14 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                                    <button type="button" onclick="toggleAuthPassword('reg_password_confirmation', this)"
+                                        class="absolute inset-y-0 right-0 px-3 text-[11px] font-semibold text-slate-500 hover:text-[#0b2447]">
+                                        Lihat
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="inline-flex items-start gap-2 text-xs text-slate-600 cursor-pointer pt-0.5">
+                            <input type="checkbox" name="terms" value="1" required {{ old('terms') ? 'checked' : '' }}
+                                class="mt-0.5 rounded border-slate-300 text-[#0275d8] focus:ring-[#0275d8]">
+                            <span>Saya menyetujui ketentuan keanggotaan Tirta Bima Swimming Club.</span>
                         </label>
-                        @if (Route::has('password.request'))
-                            <a href="{{ route('password.request') }}" class="text-sky-600 hover:underline font-semibold">Lupa kata sandi?</a>
-                        @endif
-                    </div>
 
-                    <!-- Tombol Masuk -->
-                    <button type="submit" class="w-full bg-[#0275d8] hover:bg-sky-600 text-white font-medium py-2.5 rounded-lg flex items-center justify-center space-x-2 transition duration-150">
-                        <span>Masuk</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
-                    </button>
-                </form>
+                        <button type="submit"
+                            class="auth-submit-btn w-full bg-[#0b2447] hover:bg-[#0275d8] text-white font-bold text-sm py-3 rounded-xl transition">
+                            Daftar Akun
+                        </button>
+                    </form>
+
+                    <p class="text-xs text-slate-500 text-center mt-5">
+                        Sudah punya akun?
+                        <a href="{{ route('login') }}" data-auth-switch="login" class="font-bold text-[#0275d8] hover:underline">
+                            Masuk di sini
+                        </a>
+                    </p>
+                </div>
             </div>
+
+            {{-- PANEL FOTO SLIDING (Kanan saat Login, Kiri saat Daftar) --}}
+            <div class="auth-photo-panel hidden lg:flex flex-col justify-between absolute inset-y-0 left-0 w-1/2 z-20 bg-[#0b2447] p-10 text-white overflow-hidden">
+                <img src="{{ $fotoKolam }}" alt="Latihan Tirta Bima Swimming Club"
+                    class="absolute inset-0 w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0b2447]/95 via-[#0b2447]/55 to-[#0b2447]/35"></div>
+
+                <div class="relative flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-widest text-sky-300">Sejak 2018</span>
+                    <span class="text-xs text-slate-200">Majalengka</span>
+                </div>
+
+                <div class="relative space-y-4">
+                    <p id="auth-photo-kicker" class="text-xs font-bold uppercase tracking-widest text-sky-300">Anggota Baru?</p>
+                    <h2 id="auth-photo-title" class="text-2xl sm:text-3xl font-extrabold leading-tight">
+                        Bergabung dengan Tirta Bima
+                    </h2>
+                    <p id="auth-photo-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        Buat akun terlebih dahulu untuk memilih kelas Learn To Swim, Intermediate, atau Champions.
+                    </p>
+                    <div class="pt-1">
+                        <button type="button" id="auth-photo-switch-btn" data-auth-switch="register"
+                            class="px-5 py-2.5 rounded-xl border border-white/50 hover:bg-white hover:text-[#0b2447] text-white text-xs font-bold transition">
+                            Daftar Sekarang
+                        </button>
+                    </div>
+                </div>
+            </div>
+
         </div>
+    </main>
 
-    </div>
+    {{-- Footer Ringkas --}}
+    <footer class="w-full max-w-5xl mx-auto text-center text-[11px] text-slate-400">
+        &copy; {{ date('Y') }} Tirta Bima Swimming Club · Kolam Renang Tirta Bima, Majalengka
+    </footer>
 
-    <script>
-        function togglePassword(inputId, iconId) {
-            const input = document.getElementById(inputId);
-            const icon = document.getElementById(iconId);
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.classList.remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
-            } else {
-                input.type = 'password';
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
-            }
-        }
-    </script>
+    <script src="/js/auth.js"></script>
 </body>
 </html>
