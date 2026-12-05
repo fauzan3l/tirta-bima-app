@@ -257,11 +257,18 @@
                             <h3 class="text-base font-bold text-slate-900">Daftar Data Atlet</h3>
                             <p class="text-xs text-slate-500">Biodata lengkap, data fisik, serta sekolah dan kelas atlet</p>
                         </div>
-                        <button type="button" onclick="openTambahDataAtlet()"
-                            class="inline-flex items-center justify-center space-x-2 bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Input Data Atlet</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btn-export-data-atlet" onclick="exportDataAtletExcel()"
+                                class="inline-flex items-center justify-center space-x-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-file-excel text-[#0275d8]"></i>
+                                <span>Export Excel</span>
+                            </button>
+                            <button type="button" onclick="openTambahDataAtlet()"
+                                class="inline-flex items-center justify-center space-x-2 bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Input Data Atlet</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -1036,6 +1043,9 @@
             </form>
         </div>
     </div>
+
+    <!-- ExcelJS untuk Export Data Atlet + Foto ke .xlsx -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
     <!-- JavaScript Terpisah -->
     <script src="/js/dashboard-theme.js?v={{ filemtime(public_path('js/dashboard-theme.js')) }}"></script>

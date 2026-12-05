@@ -134,6 +134,7 @@ Route::middleware('auth')->group(function () {
 
     // Endpoint Pelatih (Data Atlet)
     Route::post('/pelatih/store-data-atlet', [DashboardController::class, 'storeDataAtlet'])->name('pelatih.storeDataAtlet');
+    Route::get('/pelatih/export-data-atlet', [DashboardController::class, 'exportDataAtlet'])->name('pelatih.exportDataAtlet');
     Route::delete('/pelatih/data-atlet/{id}', [DashboardController::class, 'deleteDataAtlet'])->name('pelatih.deleteDataAtlet');
 
     // Endpoint Pelatih & Admin (Program Latihan, Best Time, Event & Berita)

@@ -891,6 +891,221 @@ function hapusBerita(id, judul) {
     .catch(err => alert('Gagal menghapus berita: ' + err.message));
 }
 
+function prepareExcelImage(url) {
+    return new Promise((resolve) => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            const w = img.naturalWidth || img.width || 160;
+            const h = img.naturalHeight || img.height || 160;
+
+            // Jika sudah data URI JPEG/PNG, pakai langsung resolusi & file aslinya tanpa resize/kompresi ulang
+            if (url.startsWith('data:image/jpeg;base64,') || url.startsWith('data:image/jpg;base64,')) {
+                return resolve({ base64: url, extension: 'jpeg', width: w, height: h });
+            }
+            if (url.startsWith('data:image/png;base64,')) {
+                return resolve({ base64: url, extension: 'png', width: w, height: h });
+            }
+
+            // Untuk format lain (mis. WEBP atau URL file), konversi ke PNG pada resolusi asli penuh
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve({ base64: canvas.toDataURL('image/png'), extension: 'png', width: w, height: h });
+            } catch (err) {
+                resolve(null);
+            }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+}
+
+async function exportDataAtletExcel() {
+    if (typeof ExcelJS === 'undefined') {
+        alert('Library ExcelJS belum termuat. Pastikan koneksi internet aktif lalu coba lagi.');
+        return;
+    }
+
+    const btn = document.getElementById('btn-export-data-atlet');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[#0275d8]"></i><span>Menyiapkan Excel...</span>';
+    }
+
+    try {
+        const res = await fetch('/pelatih/export-data-atlet', {
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken()
+            }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+            throw new Error(json.message || 'Gagal mengambil data atlet.');
+        }
+
+        const rows = json.data || [];
+        if (rows.length === 0) {
+            alert('Belum ada data atlet untuk di-export.');
+            return;
+        }
+
+        const kelompok = json.kelompok || 'Atlet';
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'Tirta Bima Swimming Club';
+        workbook.created = new Date();
+
+        const sheet = workbook.addWorksheet('Data Atlet', {
+            views: [{ state: 'frozen', ySplit: 3 }]
+        });
+
+        // Judul Dokumen (Row 1-2)
+        sheet.mergeCells('A1:L1');
+        const titleCell = sheet.getCell('A1');
+        titleCell.value = `DATA ATLET TIRTA BIMA SWIMMING CLUB — KELOMPOK ${String(kelompok).toUpperCase()}`;
+        titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2447' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+        sheet.getRow(1).height = 28;
+
+        sheet.mergeCells('A2:L2');
+        const subCell = sheet.getCell('A2');
+        subCell.value = `Diekspor pada: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} · Total: ${rows.length} Atlet`;
+        subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'center' };
+        sheet.getRow(2).height = 20;
+
+        // Definisi Kolom
+        const headers = [
+            'No',
+            'Foto',
+            'Nama Lengkap',
+            'NIK',
+            'NISNAS',
+            'Tempat Tanggal Lahir',
+            'No HP',
+            'Gmail',
+            'Tinggi Badan (cm)',
+            'Berat Badan (kg)',
+            'Sekolah',
+            'Kelas'
+        ];
+
+        const colWidths = [6, 13, 24, 20, 16, 24, 16, 26, 17, 16, 22, 12];
+        colWidths.forEach((w, idx) => {
+            sheet.getColumn(idx + 1).width = w;
+        });
+
+        const headerRow = sheet.getRow(3);
+        headerRow.values = headers;
+        headerRow.height = 24;
+        headerRow.eachCell((cell) => {
+            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0275D8' } };
+            cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+            };
+        });
+
+        const thinBorder = {
+            top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+        };
+
+        for (let i = 0; i < rows.length; i++) {
+            const d = rows[i];
+            const rowNum = 4 + i;
+            const row = sheet.getRow(rowNum);
+            row.values = [
+                i + 1,
+                d.foto_url ? '' : '-',
+                d.name || '-',
+                d.nik ? String(d.nik) : '-',
+                d.nisnas ? String(d.nisnas) : '-',
+                d.ttl || '-',
+                d.phone ? String(d.phone) : '-',
+                d.email || '-',
+                d.tinggi_badan !== null && d.tinggi_badan !== '' ? Number(d.tinggi_badan) : '-',
+                d.berat_badan !== null && d.berat_badan !== '' ? Number(d.berat_badan) : '-',
+                d.sekolah || '-',
+                d.kelas || '-'
+            ];
+
+            row.height = d.foto_url ? 56 : 24;
+
+            row.eachCell((cell, colNumber) => {
+                cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+                cell.border = thinBorder;
+                const isCentered = [1, 2, 9, 10, 12].includes(colNumber);
+                cell.alignment = {
+                    vertical: 'middle',
+                    horizontal: isCentered ? 'center' : 'left',
+                    wrapText: true
+                };
+                if ([4, 5, 7].includes(colNumber)) {
+                    cell.numFmt = '@';
+                }
+                if (i % 2 === 1) {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                }
+            });
+
+            if (d.foto_url) {
+                const imgData = await prepareExcelImage(d.foto_url);
+                if (imgData && imgData.base64) {
+                    const imageId = workbook.addImage({
+                        base64: imgData.base64,
+                        extension: imgData.extension || 'png'
+                    });
+                    const maxDim = 62;
+                    const ratio = Math.min(maxDim / imgData.width, maxDim / imgData.height);
+                    const drawW = Math.round(imgData.width * ratio);
+                    const drawH = Math.round(imgData.height * ratio);
+
+                    sheet.addImage(imageId, {
+                        tl: { col: 1.18, row: (rowNum - 1) + 0.1 },
+                        ext: { width: drawW, height: drawH },
+                        editAs: 'oneCell'
+                    });
+                }
+            }
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const safeKel = String(kelompok).replace(/[^A-Za-z0-9_-]+/g, '_');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `Data_Atlet_${safeKel}_${dateStr}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    } catch (err) {
+        alert('Gagal export Excel: ' + err.message);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const fotoAtletInput = document.getElementById('data_atlet_foto');
     if (fotoAtletInput) {

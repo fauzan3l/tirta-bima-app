@@ -104,8 +104,24 @@ class DashboardController extends Controller
                 ->count();
 
             $dataAtlet = DataAtlet::where('kelompok', $coachKelompok)->orderByDesc('id')->get();
-            $programs  = ProgramLatihan::orderByDesc('tanggal')->orderByDesc('id')->get();
-            $bestTimes = BestTime::orderByDesc('tanggal')->orderByDesc('id')->get();
+            $athleteNames = $athletes->pluck('name')
+                ->merge($dataAtlet->pluck('name'))
+                ->filter()
+                ->unique()
+                ->values();
+
+            $programs  = ProgramLatihan::where('kelompok', 'like', $coachKelompok . '%')
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->get();
+
+            $bestTimes = $athleteNames->isNotEmpty()
+                ? BestTime::whereIn('nama_atlet', $athleteNames)
+                    ->orderByDesc('tanggal')
+                    ->orderByDesc('id')
+                    ->get()
+                : collect();
+
             $beritas   = Berita::orderByDesc('tanggal')->orderByDesc('id')->get();
 
             return view('dashboard/dashboard_pelatih', compact(
@@ -275,6 +291,46 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function exportDataAtlet()
+    {
+        if (!in_array(Auth::user()?->role, ['pelatih', 'admin'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Khusus Pelatih atau Admin.',
+            ], 403);
+        }
+
+        $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
+        $query = DataAtlet::orderBy('name');
+        if (Auth::user()->role === 'pelatih') {
+            $query->where('kelompok', $coachKelompok);
+        }
+
+        $rows = $query->get()->map(function ($d) {
+            return [
+                'id'           => $d->id,
+                'name'         => $d->name,
+                'kelompok'     => $d->kelompok,
+                'nik'          => $d->nik,
+                'nisnas'       => $d->nisnas,
+                'ttl'          => $d->ttl,
+                'phone'        => $d->phone,
+                'email'        => $d->email,
+                'tinggi_badan' => $d->tinggi_badan,
+                'berat_badan'  => $d->berat_badan,
+                'sekolah'      => $d->sekolah,
+                'kelas'        => $d->kelas,
+                'foto_url'     => $this->resolveFotoUrl($d->foto),
+            ];
+        })->values();
+
+        return response()->json([
+            'success'  => true,
+            'kelompok' => $coachKelompok,
+            'data'     => $rows,
+        ]);
+    }
+
     public function storeProgram(Request $request)
     {
         $user = Auth::user();
@@ -380,6 +436,16 @@ class DashboardController extends Controller
             ], 404);
         }
 
+        if (($user->role ?? '') === 'pelatih') {
+            $coachKelompok = strtolower($user->kelompok ?? 'Learn To Swim');
+            if (!str_starts_with(strtolower((string) $program->kelompok), $coachKelompok)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Program ini bukan milik kelompok Anda.',
+                ], 403);
+            }
+        }
+
         if ($program->file_path && str_starts_with(ltrim($program->file_path, '/'), 'uploads/')) {
             $fullPath = public_path(ltrim($program->file_path, '/'));
             if (File::exists($fullPath)) {
@@ -413,6 +479,24 @@ class DashboardController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
+        if (($user->role ?? '') === 'pelatih') {
+            $coachKelompok = $user->kelompok ?? 'Learn To Swim';
+            $belongsToCoach = User::where('role', 'murid')
+                ->where('kelompok', $coachKelompok)
+                ->where('name', $validated['nama_atlet'])
+                ->exists()
+                || DataAtlet::where('kelompok', $coachKelompok)
+                    ->where('name', $validated['nama_atlet'])
+                    ->exists();
+
+            if (!$belongsToCoach) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Atlet tersebut bukan berasal dari kelompok ' . $coachKelompok . '.',
+                ], 403);
+            }
+        }
+
         $bestTime = BestTime::create($validated);
 
         return response()->json([
@@ -438,6 +522,24 @@ class DashboardController extends Controller
                 'success' => false,
                 'message' => 'Data Best Time tidak ditemukan.',
             ], 404);
+        }
+
+        if (($user->role ?? '') === 'pelatih') {
+            $coachKelompok = $user->kelompok ?? 'Learn To Swim';
+            $belongsToCoach = User::where('role', 'murid')
+                ->where('kelompok', $coachKelompok)
+                ->where('name', $bestTime->nama_atlet)
+                ->exists()
+                || DataAtlet::where('kelompok', $coachKelompok)
+                    ->where('name', $bestTime->nama_atlet)
+                    ->exists();
+
+            if (!$belongsToCoach) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Catatan Best Time ini bukan milik atlet kelompok Anda.',
+                ], 403);
+            }
         }
 
         $bestTime->delete();
