@@ -172,20 +172,36 @@
             <section id="tab-kehadiran-atlet" class="dashboard-panel space-y-6 hidden">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Kartu QR -->
+                    @php
+                        $muridToken = Auth::user()->barcode_token ?? ('TB-M-' . Auth::id());
+                    @endphp
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center flex flex-col items-center justify-between">
                         <div>
                             <span class="text-[10px] font-bold text-sky-600 uppercase tracking-widest">Kartu Barcode Absensi</span>
-                            <h4 class="text-base font-bold text-slate-900 mt-1">{{ Auth::user()->name }}</h4>
-                            <p class="text-xs text-slate-400 mb-4 font-mono">{{ Auth::user()->barcode_token ?? ('TB-ATLET-'.Auth::id()) }}</p>
+                            <h4 data-user-name class="text-base font-bold text-slate-900 mt-1">{{ Auth::user()->name }}</h4>
+                            <p class="text-xs text-slate-400 mb-4 font-mono">{{ $muridToken }}</p>
 
                             <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 inline-block mb-3">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode(Auth::user()->barcode_token ?? ('TB-ATLET-'.Auth::id())) }}"
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode($muridToken) }}"
                                      alt="QR Code Saya" class="w-44 h-44 mx-auto rounded-lg">
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">
-                            Arahkan kode QR ini ke kamera scanner sebelum pukul <strong>15:30 WIB</strong>.
-                        </p>
+                        <div class="w-full space-y-3">
+                            <button type="button" onclick="printMyBarcodeCard(this)"
+                                data-card-name="{{ Auth::user()->name }}"
+                                data-card-role="ATLET"
+                                data-card-kelompok="{{ $muridKelompok }}"
+                                data-card-token="{{ $muridToken }}"
+                                data-card-photo="{{ $muridFoto ?? '' }}"
+                                data-card-logo="{{ $logoUrl }}"
+                                class="w-full inline-flex items-center justify-center gap-2 bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-print"></i>
+                                <span>Print Kartu Barcode (A7)</span>
+                            </button>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Arahkan kode QR ini ke kamera scanner sebelum pukul <strong>15:30 WIB</strong>.
+                            </p>
+                        </div>
                     </div>
 
                     <!-- Riwayat Presensi -->
@@ -412,7 +428,7 @@
     </div>
 
     <!-- JavaScript Terpisah -->
-    <script src="/js/dashboard-theme.js"></script>
+    <script src="/js/dashboard-theme.js?v={{ filemtime(public_path('js/dashboard-theme.js')) }}"></script>
     <script src="/js/murid-dashboard.js"></script>
 </body>
 </html>

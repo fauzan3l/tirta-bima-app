@@ -123,10 +123,16 @@ class DashboardController extends Controller
                 : collect();
 
             $beritas   = Berita::orderByDesc('tanggal')->orderByDesc('id')->get();
+            $myAttendances = Attendance::where('user_id', Auth::id())
+                ->orderByDesc('date')
+                ->orderByDesc('time')
+                ->limit(30)
+                ->get();
 
             return view('dashboard/dashboard_pelatih', compact(
                 'athletes',
                 'athleteAttendances',
+                'myAttendances',
                 'hadirHariIni',
                 'dataAtlet',
                 'programs',

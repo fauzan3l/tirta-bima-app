@@ -76,6 +76,10 @@
                     <i class="fa-solid fa-table-columns text-sm w-5 text-center"></i>
                     <span>Beranda Pelatih</span>
                 </button>
+                <button onclick="switchTab('kartu-qr')" id="btn-kartu-qr" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
+                    <i class="fa-solid fa-qrcode text-sm w-5 text-center text-sky-400"></i>
+                    <span>Kartu QR &amp; Riwayat</span>
+                </button>
                 </div>
 
                 <div class="space-y-1">
@@ -191,6 +195,85 @@
                     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                         <p class="text-[11px] font-semibold text-slate-500 uppercase">Jadwal Sesi</p>
                         <h3 class="text-2xl font-bold text-slate-900 mt-1">15:30 WIB</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: KARTU QR PELATIH -->
+            @php
+                $pelatihToken = Auth::user()->barcode_token ?? ('TB-P-' . Auth::id());
+            @endphp
+            <section id="tab-kartu-qr" class="dashboard-panel space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center flex flex-col items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold text-sky-600 uppercase tracking-widest">Kartu Barcode Absensi</span>
+                            <h4 data-user-name class="text-base font-bold text-slate-900 mt-1">{{ Auth::user()->name ?? 'Coach' }}</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">Pelatih &middot; {{ $coachKelompok }}</p>
+                            <p class="text-xs text-slate-400 mt-1 mb-4 font-mono">{{ $pelatihToken }}</p>
+
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 inline-block mb-3">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode($pelatihToken) }}"
+                                     alt="QR Code Pelatih" class="w-44 h-44 mx-auto rounded-lg">
+                            </div>
+                        </div>
+                        <div class="w-full space-y-3">
+                            <button type="button" onclick="printMyBarcodeCard(this)"
+                                data-card-name="{{ Auth::user()->name ?? 'Coach' }}"
+                                data-card-role="PELATIH"
+                                data-card-kelompok="{{ $coachKelompok }}"
+                                data-card-token="{{ $pelatihToken }}"
+                                data-card-photo="{{ $pelatihFoto ?? '' }}"
+                                data-card-logo="{{ $logoUrl }}"
+                                class="w-full inline-flex items-center justify-center gap-2 bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-print"></i>
+                                <span>Print Kartu Barcode (A7)</span>
+                            </button>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">
+                                Tunjukkan kartu QR ini ke scanner Admin untuk mencatat kehadiran pelatih.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Riwayat Presensi Pelatih -->
+                    <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900 mb-3">Riwayat Kehadiran Terakhir</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 text-slate-400 uppercase font-semibold">
+                                        <th class="pb-3 px-3">Tanggal</th>
+                                        <th class="pb-3 px-3">Waktu</th>
+                                        <th class="pb-3 px-3">Sesi</th>
+                                        <th class="pb-3 px-3 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-700">
+                                    @forelse($myAttendances ?? [] as $att)
+                                        @php
+                                            $st = strtoupper($att->status);
+                                            $badgeClass = match($st) {
+                                                'HADIR' => 'bg-slate-100 text-[#0275d8] border-slate-200',
+                                                'TELAT', 'ALFA' => 'bg-slate-100 text-red-600 border-slate-200',
+                                                default => 'bg-slate-100 text-slate-600 border-slate-200',
+                                            };
+                                        @endphp
+                                        <tr>
+                                            <td class="py-3 px-3 font-semibold text-slate-900">{{ \Carbon\Carbon::parse($att->date)->locale('id')->translatedFormat('d M Y') }}</td>
+                                            <td class="py-3 px-3 text-slate-500">{{ substr($att->time, 0, 5) }} WIB</td>
+                                            <td class="py-3 px-3">{{ $att->session_name ?? 'Sesi Sore (15:30 WIB)' }}</td>
+                                            <td class="py-3 px-3 text-center">
+                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold border {{ $badgeClass }}">{{ $st }}</span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="py-6 text-center text-slate-400">Belum ada riwayat kehadiran tercatat.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -316,7 +399,11 @@
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->tinggi_badan ? $d->tinggi_badan . ' cm' : '-' }}</td>
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->berat_badan ? $d->berat_badan . ' kg' : '-' }}</td>
                                         <td class="py-3 px-3 text-slate-700">{{ $d->sekolah ?? '-' }}</td>
-                                        <td class="py-3 px-3 text-center text-slate-700">{{ $d->kelas ?? '-' }}</td>
+                                        <td class="py-3 px-3 text-center">
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                                                {{ $d->kelas ?? '-' }}
+                                            </span>
+                                        </td>
                                         <td class="py-3 px-3 text-center space-x-1.5">
                                             <button type="button"
                                                 onclick="editDataAtlet({{ $d->id }}, '{{ addslashes($d->name ?? '') }}', '{{ addslashes($d->nik ?? '') }}', '{{ addslashes($d->nisnas ?? '') }}', '{{ addslashes($d->ttl ?? '') }}', '{{ addslashes($d->phone ?? '') }}', '{{ addslashes($d->email ?? '') }}', '{{ $d->tinggi_badan ?? '' }}', '{{ $d->berat_badan ?? '' }}', '{{ addslashes($d->sekolah ?? '') }}', '{{ addslashes($d->kelas ?? '') }}')"

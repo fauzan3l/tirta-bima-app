@@ -26,6 +26,10 @@ const pelatihTabInfo = {
         title: 'Beranda Pelatih',
         subtitle: 'Monitoring atlet bimbingan & jadwal sesi renang'
     },
+    'kartu-qr': {
+        title: 'Kartu QR & Riwayat',
+        subtitle: 'Kartu barcode absensi dan riwayat kehadiran pelatih'
+    },
     'kehadiran-atlet': {
         title: 'Kehadiran Atlet',
         subtitle: 'Catat dan pantau presensi manual atlet bimbingan'
