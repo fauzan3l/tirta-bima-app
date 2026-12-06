@@ -1138,6 +1138,57 @@ let swRunning = false;
 let swStartPerf = 0;
 let swElapsedMs = 0;
 let swRafId = null;
+let swCurrentStep = 1;
+
+function syncStopwatchStep2Meta() {
+    const metaEl = document.getElementById('sw-step2-meta');
+    if (!metaEl) return;
+    const gaya = document.getElementById('sw_gaya')?.value || 'Gaya Bebas';
+    const jarak = document.getElementById('sw_jarak')?.value || '50m';
+    metaEl.textContent = `${gaya} · ${jarak}`;
+}
+
+function goStopwatchStep(step) {
+    if (swRunning && step !== 2) {
+        alert('Hentikan stopwatch yang sedang berjalan terlebih dahulu.');
+        return;
+    }
+    if (step === 2 && swLanes.length === 0) {
+        alert('Pilih minimal 1 atlet hadir terlebih dahulu.');
+        return;
+    }
+
+    swCurrentStep = step;
+    [1, 2, 3].forEach((n) => {
+        const panel = document.getElementById('sw-step-' + n);
+        const pill = document.getElementById('sw-step-pill-' + n);
+        const active = n === step;
+        if (panel) panel.classList.toggle('hidden', !active);
+        if (pill) {
+            pill.classList.toggle('bg-[#0275d8]', active);
+            pill.classList.toggle('text-white', active);
+            pill.classList.toggle('text-slate-500', !active);
+            pill.classList.toggle('hover:bg-slate-100', !active);
+        }
+    });
+
+    if (step === 2) {
+        syncStopwatchStep2Meta();
+        renderStopwatchLanes();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startNewStopwatchHeat(clearSelection) {
+    resetStopwatch();
+    if (clearSelection) {
+        clearAllStopwatchAthletes();
+        goStopwatchStep(1);
+    } else {
+        goStopwatchStep(2);
+    }
+}
 
 function syncBestTimeTableFromResponse(data) {
     const tbody = document.getElementById('tabel-best-time-body');
@@ -1256,6 +1307,17 @@ function syncStopwatchAthleteButtons() {
     if (toggleBtn && !swRunning) {
         toggleBtn.disabled = swLanes.length === 0;
     }
+
+    const toStep2Btn = document.getElementById('sw-btn-to-step2');
+    if (toStep2Btn) {
+        toStep2Btn.disabled = swLanes.length === 0;
+        const label = toStep2Btn.querySelector('span');
+        if (label) {
+            label.textContent = swLanes.length
+                ? `Lanjut ke Stopwatch (${swLanes.length} Atlet)`
+                : 'Lanjut ke Stopwatch';
+        }
+    }
 }
 
 function renderStopwatchLanes() {
@@ -1263,7 +1325,7 @@ function renderStopwatchLanes() {
     if (!container) return;
 
     if (swLanes.length === 0) {
-        container.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-400">Belum ada atlet dipilih. Klik satu atau beberapa nama atlet di kolom kiri.</div>`;
+        container.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-400">Belum ada atlet dipilih. Tap nama atlet pada daftar hadir di atas.</div>`;
         return;
     }
 
@@ -1273,29 +1335,29 @@ function renderStopwatchLanes() {
             : '';
 
         const timeDisplay = lane.finished && lane.finalTime
-            ? `<span class="px-2.5 py-1 rounded-lg bg-[#0b2447] text-sky-300 font-mono text-xs font-bold">${escapeHtml(lane.finalTime)}</span>`
-            : `<span class="sw-lane-live-time font-mono text-xs font-bold text-slate-500">${swRunning ? formatStopwatchMs(swElapsedMs) : '00:00.00'}</span>`;
+            ? `<span class="px-2.5 py-0.5 rounded-lg bg-[#0b2447] text-sky-300 font-mono text-xs font-bold shrink-0">${escapeHtml(lane.finalTime)}</span>`
+            : `<span class="sw-lane-live-time font-mono text-xs font-bold text-slate-500 shrink-0">${swRunning ? formatStopwatchMs(swElapsedMs) : '00:00.00'}</span>`;
 
         const actionsHtml = lane.finished
-            ? `<span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold">Tercatat</span>`
+            ? `<span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold whitespace-nowrap">Tercatat</span>`
             : `
                 <button type="button" onclick="finishAthleteStopwatch(${idx})" ${!swRunning ? 'disabled' : ''}
-                    class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0275d8] hover:bg-sky-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0275d8] hover:bg-sky-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm whitespace-nowrap">
                     Split
                 </button>
             `;
 
         return `
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded-md bg-[#0b2447] text-white text-[10px] font-bold">#${idx + 1}</span>
+            <div class="p-3 sm:p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-[#0b2447] text-white text-[10px] font-bold shrink-0">#${idx + 1}</span>
                         <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(lane.name)}</span>
                         ${timeDisplay}
                     </div>
                     ${statusHtml}
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                <div class="shrink-0">
                     ${actionsHtml}
                 </div>
             </div>
@@ -1330,7 +1392,7 @@ function pilihAtletStopwatch(btn) {
     if (statusEl) {
         statusEl.textContent = swLanes.length
             ? `${swLanes.length} atlet siap diambil waktunya bersamaan. Tekan Start Semua.`
-            : 'Pilih 1 atau beberapa atlet hadir di sebelah kiri, lalu tekan Start Semua.';
+            : 'Pilih atlet hadir di daftar, lalu tekan Start Semua.';
     }
 
     syncStopwatchAthleteButtons();
@@ -1346,8 +1408,9 @@ function clearAllStopwatchAthletes() {
     swElapsedMs = 0;
     const displayEl = document.getElementById('sw-display');
     const statusEl = document.getElementById('sw-status-msg');
+    document.getElementById('sw-btn-to-step3')?.classList.add('hidden');
     if (displayEl) displayEl.textContent = '00:00.00';
-    if (statusEl) statusEl.textContent = 'Pilihan dikosongkan. Pilih atlet hadir di sebelah kiri untuk mulai.';
+    if (statusEl) statusEl.textContent = 'Pilihan dikosongkan. Pilih atlet hadir di daftar untuk mulai.';
     syncStopwatchAthleteButtons();
     renderStopwatchLanes();
 }
@@ -1412,6 +1475,10 @@ function toggleStopwatch() {
         }
         renderStopwatchLanes();
         swRafId = requestAnimationFrame(tickStopwatch);
+
+        if (window.innerWidth < 1024) {
+            document.getElementById('sw-master-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     } else {
         // Stop semua atlet yang belum finish sekaligus
         const finalWaktu = formatStopwatchMs(performance.now() - swStartPerf);
@@ -1430,9 +1497,15 @@ function toggleStopwatch() {
         });
 
         if (statusEl) {
-            statusEl.textContent = 'Semua lintasan selesai. Hasil sedang/telah tersimpan otomatis.';
+            statusEl.textContent = 'Semua lintasan selesai. Hasil tersimpan otomatis.';
         }
+        document.getElementById('sw-btn-to-step3')?.classList.remove('hidden');
         renderStopwatchLanes();
+        setTimeout(() => {
+            if (!swRunning && swCurrentStep === 2) {
+                goStopwatchStep(3);
+            }
+        }, 800);
     }
 }
 
@@ -1458,6 +1531,12 @@ function finishAthleteStopwatch(idx) {
         stopMasterClockUi();
         const statusEl = document.getElementById('sw-status-msg');
         if (statusEl) statusEl.textContent = 'Semua atlet di heat ini telah finish & otomatis disimpan.';
+        document.getElementById('sw-btn-to-step3')?.classList.remove('hidden');
+        setTimeout(() => {
+            if (!swRunning && swCurrentStep === 2) {
+                goStopwatchStep(3);
+            }
+        }, 800);
     }
 
     renderStopwatchLanes();
@@ -1477,11 +1556,12 @@ function resetStopwatch() {
 
     const displayEl = document.getElementById('sw-display');
     const statusEl = document.getElementById('sw-status-msg');
+    document.getElementById('sw-btn-to-step3')?.classList.add('hidden');
     if (displayEl) displayEl.textContent = '00:00.00';
     if (statusEl) {
         statusEl.textContent = swLanes.length
             ? `Stopwatch direset. ${swLanes.length} atlet siap mulai lagi.`
-            : 'Pilih 1 atau beberapa atlet hadir di sebelah kiri, lalu tekan Start Semua.';
+            : 'Pilih atlet hadir di daftar, lalu tekan Start Semua.';
     }
     renderStopwatchLanes();
 }
@@ -1493,21 +1573,23 @@ function autoSaveStopwatchResult(lane, waktuStr) {
     const keterangan = document.getElementById('sw_keterangan')?.value.trim() || 'Pengambilan Waktu Latihan';
     const tanggal = document.getElementById('filter-tanggal')?.value || new Date().toISOString().slice(0, 10);
 
-    const resBody = document.getElementById('sw-results-body');
+    const resList = document.getElementById('sw-results-list');
     let tempRow = null;
-    if (resBody) {
+    if (resList) {
         document.getElementById('sw-empty-results')?.remove();
-        tempRow = document.createElement('tr');
+        tempRow = document.createElement('div');
+        tempRow.className = 'p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3';
         tempRow.innerHTML = `
-            <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(namaAtlet)}</td>
-            <td class="py-3 px-3">${escapeHtml(gaya)}</td>
-            <td class="py-3 px-3 text-center">${escapeHtml(jarak)}</td>
-            <td class="py-3 px-3 text-center">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(waktuStr)}</span>
-            </td>
-            <td class="py-3 px-3 text-center text-slate-500 sw-save-cell">Menyimpan...</td>
+            <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(namaAtlet)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(gaya)} &middot; ${escapeHtml(jarak)}</p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-white text-[#0275d8] border border-slate-200">${escapeHtml(waktuStr)}</span>
+                <span class="sw-save-cell text-[10px] text-slate-500">Menyimpan...</span>
+            </div>
         `;
-        resBody.prepend(tempRow);
+        resList.prepend(tempRow);
     }
 
     fetch('/pelatih/store-best-time', {
