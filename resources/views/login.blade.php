@@ -153,11 +153,19 @@
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
                         </div>
 
-                        <div>
-                            <label for="reg_email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-                            <input type="email" id="reg_email" name="email" value="{{ $startRegister ? old('email') : '' }}" required
-                                placeholder="nama@email.com"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="reg_email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                                <input type="email" id="reg_email" name="email" value="{{ $startRegister ? old('email') : '' }}" required
+                                    placeholder="nama@email.com"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                            </div>
+                            <div>
+                                <label for="reg_phone" class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                                <input type="tel" id="reg_phone" name="phone" value="{{ $startRegister ? old('phone') : '' }}" required
+                                    placeholder="08xxxxxxxxxx"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0275d8] focus:ring-2 focus:ring-[#0275d8]/20 transition">
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

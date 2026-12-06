@@ -8,7 +8,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 $wasmerEnv = [
     'APP_NAME'       => 'Tirta Bima',
     'APP_ENV'        => 'production',
-    'APP_DEBUG'      => 'true',
+    'APP_DEBUG'      => 'false',
     'APP_KEY'        => 'base64:u9v8w7x6y5z4a3b2c1d0e9f8g7h6i5j4k3l2m1n0o9p=',
     'APP_URL'        => 'https://tirta-bima-app.wasmer.app',
     'DB_CONNECTION'  => 'mysql',
@@ -37,10 +37,28 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Percayai reverse proxy HTTPS (Wasmer Edge) agar cookie sesi & CSRF selalu valid
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Tangani 419 Page Expired dengan ramah agar user tidak mentok di halaman error
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sesi halaman kedaluwarsa. Silakan refresh halaman lalu coba lagi.',
+                ], 419);
+            }
+
+            return redirect()
+                ->back()
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->withErrors(['email' => 'Sesi halaman telah diperbarui. Silakan coba kirim ulang.']);
+        });
     })->create();
 
 // Arahkan storage ke /tmp agar tidak terblokir read-only filesystem Wasmer

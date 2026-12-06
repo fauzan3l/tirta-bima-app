@@ -10,15 +10,19 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    // Menampilkan halaman Blade
+    // Menampilkan halaman Blade (tanpa cache browser agar token CSRF selalu segar)
     public function showLoginForm()
     {
-        return view('login'); // Ganti 'auth.login' jika file ada di dalam folder views/auth/
+        return response()
+            ->view('login')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function showRegisterForm()
     {
-        return view('register'); // Ganti 'auth.register' jika file ada di dalam folder views/auth/
+        return response()
+            ->view('register')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     // 1. Logika Register (Insert ke Database)
@@ -27,12 +31,16 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'phone'    => ['required', 'string', 'min:9', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'terms'    => ['accepted'],
         ], [
             'name.required'     => 'Nama lengkap wajib diisi.',
             'email.required'    => 'Email wajib diisi.',
             'email.unique'      => 'Email sudah terdaftar.',
+            'phone.required'    => 'No. HP / WhatsApp wajib diisi.',
+            'phone.min'         => 'No. HP / WhatsApp minimal 9 digit.',
+            'phone.regex'       => 'Format No. HP / WhatsApp tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min'      => 'Kata sandi minimal 8 karakter.',
             'password.confirmed'=> 'Konfirmasi kata sandi tidak cocok.',
@@ -43,6 +51,7 @@ class AuthController extends Controller
         $user = User::create([
             'name'              => $validated['name'],
             'email'             => $validated['email'],
+            'phone'             => trim($validated['phone']),
             'password'          => Hash::make($validated['password']),
             'role'              => 'murid',
             'kelompok'          => 'Learn To Swim',

@@ -9,6 +9,7 @@ use App\Models\ProgramLatihan;
 use App\Models\BestTime;
 use App\Models\Event;
 use App\Models\Berita;
+use App\Services\WhatsAppNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -575,10 +576,17 @@ public function storeEvent(Request $request)
 
         $event = Event::create($validated);
 
+        $waResult = app(WhatsAppNotifier::class)->notifyNewEvent($event);
+        $message = 'Event berhasil ditambahkan.';
+        if (($waResult['sent'] ?? 0) > 0) {
+            $message .= ' Notifikasi WhatsApp dikirim ke ' . $waResult['sent'] . ' anggota.';
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Event berhasil ditambahkan.',
+            'message' => $message,
             'event'   => $event,
+            'wa'      => $waResult,
         ]);
     }
 
@@ -640,11 +648,18 @@ public function storeEvent(Request $request)
             'tanggal'  => $validated['tanggal'],
         ]);
 
+        $waResult = app(WhatsAppNotifier::class)->notifyNewBerita($berita);
+        $message = 'Berita berhasil dipublikasikan ke beranda.';
+        if (($waResult['sent'] ?? 0) > 0) {
+            $message .= ' Notifikasi WhatsApp dikirim ke ' . $waResult['sent'] . ' anggota.';
+        }
+
         return response()->json([
             'success'  => true,
-            'message'  => 'Berita berhasil dipublikasikan ke beranda.',
+            'message'  => $message,
             'berita'   => $berita,
             'foto_url' => $this->resolveFotoUrl($berita->foto),
+            'wa'       => $waResult,
         ]);
     }
 

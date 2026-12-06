@@ -282,10 +282,9 @@
                             <span class="font-bold text-[#0275d8]">Naik ke Intermediate</span>
                         </div>
                     </div>
-                    <a href="{{ route('register') }}"
-                        class="w-full py-2.5 px-4 rounded-xl bg-[#0b2447] hover:bg-[#0275d8] text-white text-xs font-bold block text-center transition">
-                        Daftar Learn To Swim &rarr;
-                    </a>
+                    <p class="pt-2 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+                        Jenjang awal bagi pendaftar baru sebelum naik tingkat ke kelas Intermediate berdasarkan evaluasi pelatih.
+                    </p>
                 </div>
             </div>
 
@@ -324,10 +323,9 @@
                             <span class="font-bold text-[#0275d8]">Promosi ke Champions</span>
                         </div>
                     </div>
-                    <a href="{{ route('register') }}"
-                        class="w-full py-2.5 px-4 rounded-xl bg-[#0275d8] hover:bg-sky-600 text-white text-xs font-bold block text-center transition">
-                        Daftar Intermediate &rarr;
-                    </a>
+                    <p class="pt-2 border-t border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+                        Penempatan atau kenaikan ke jenjang Intermediate ditentukan melalui evaluasi teknik oleh pelatih.
+                    </p>
                 </div>
             </div>
 
@@ -366,30 +364,32 @@
                             <span class="font-bold text-white">Kejuaraan Resmi</span>
                         </div>
                     </div>
-                    <a href="{{ route('register') }}"
-                        class="w-full py-2.5 px-4 rounded-xl bg-[#0275d8] hover:bg-sky-500 text-white text-xs font-bold block text-center transition">
-                        Daftar Champions &rarr;
-                    </a>
+                    <p class="pt-2 border-t border-white/10 text-[11px] text-slate-300 leading-relaxed">
+                        Promosi ke kelas Champions ditentukan melalui evaluasi teknik, kedisiplinan, dan catatan waktu oleh pelatih.
+                    </p>
                 </div>
             </div>
 
-            {{-- Ringkasan 3 Kartu Program Sejajar --}}
+            {{-- Ringkasan 3 Kartu Program Sejajar (Klik untuk ganti jenjang) --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 tb-card-lift">
+                <button type="button" data-program-card="lts"
+                    class="program-summary-card text-left bg-white rounded-2xl p-5 border border-[#0275d8] ring-2 ring-[#0275d8]/20 tb-card-lift cursor-pointer transition">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#0275d8]">01 · Dasar</span>
                     <h3 class="text-base font-extrabold text-[#0b2447] mt-1.5">Learn To Swim</h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pengenalan air, pernapasan, dan teknik dasar renang bagi pemula.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 tb-card-lift">
+                </button>
+                <button type="button" data-program-card="intermediate"
+                    class="program-summary-card text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0275d8] tb-card-lift cursor-pointer transition">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#0275d8]">02 · Menengah</span>
                     <h3 class="text-base font-extrabold text-[#0b2447] mt-1.5">Intermediate</h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pemantapan 4 gaya renang, daya tahan jarak, dan teknik start-turn.</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 tb-card-lift">
+                </button>
+                <button type="button" data-program-card="champions"
+                    class="program-summary-card text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0275d8] tb-card-lift cursor-pointer transition">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#0275d8]">03 · Prestasi</span>
                     <h3 class="text-base font-extrabold text-[#0b2447] mt-1.5">Champions</h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">Latihan kompetitif terprogram dan kesiapan menghadapi kejuaraan resmi.</p>
-                </div>
+                </button>
             </div>
         </section>
 

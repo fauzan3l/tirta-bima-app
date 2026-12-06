@@ -16,12 +16,27 @@ document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     initBerandaDrawer();
     initMobileAccordions();
+    initNavbarScroll();
     initScrollReveal();
     initProgramTabs();
     initCompactCountdown();
     initFaqAccordion();
     initEventFilters();
 });
+
+/**
+ * Elevasi halus pada navbar saat halaman di-scroll
+ */
+function initNavbarScroll() {
+    const nav = document.querySelector('.desktop-full-nav');
+    if (!nav) return;
+
+    const onScroll = () => {
+        nav.classList.toggle('is-scrolled', window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+}
 
 /**
  * Accordion submenu di Mobile Drawer (Profil & Program)
@@ -129,13 +144,27 @@ function initBerandaDrawer() {
 }
 
 /**
- * Scroll Reveal Animation via IntersectionObserver
+ * Scroll Reveal Animation + Auto-Stagger Kartu via IntersectionObserver
  */
 function initScrollReveal() {
-    const elements = document.querySelectorAll('.reveal-up');
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Otomatis beri efek muncul berurutan (stagger) pada kartu dalam grid
+    document.querySelectorAll('main .grid').forEach((grid) => {
+        const items = Array.from(grid.children).filter((child) => {
+            if (child.classList.contains('reveal-up')) return false;
+            return child.matches('article, a.group, .tb-card-lift, .program-summary-card');
+        });
+        items.forEach((item, idx) => {
+            item.classList.add('stagger-item');
+            item.style.setProperty('--stagger-delay', `${Math.min(idx * 75, 360)}ms`);
+        });
+    });
+
+    const elements = document.querySelectorAll('.reveal-up, .stagger-item');
     if (!elements.length) return;
 
-    if (!('IntersectionObserver' in window)) {
+    if (prefersReduced || !('IntersectionObserver' in window)) {
         elements.forEach((el) => el.classList.add('is-visible'));
         return;
     }
@@ -149,10 +178,14 @@ function initScrollReveal() {
                 }
             });
         },
-        { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+        { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
     );
 
-    elements.forEach((el) => observer.observe(el));
+    elements.forEach((el) => {
+        if (!el.classList.contains('is-visible')) {
+            observer.observe(el);
+        }
+    });
 }
 
 /**
@@ -160,24 +193,43 @@ function initScrollReveal() {
  */
 function initProgramTabs() {
     const buttons = document.querySelectorAll('[data-program-tab]');
+    const cards = document.querySelectorAll('[data-program-card]');
     const panels = document.querySelectorAll('[data-program-panel]');
-    if (!buttons.length || !panels.length) return;
+    if ((!buttons.length && !cards.length) || !panels.length) return;
 
-    const activateTab = (tabKey) => {
+    const activateTab = (tabKey, shouldScroll = false) => {
         buttons.forEach((btn) => {
             const isMatch = btn.dataset.programTab === tabKey;
             btn.classList.toggle('is-active', isMatch);
             btn.setAttribute('aria-selected', String(isMatch));
         });
 
+        cards.forEach((card) => {
+            const isMatch = card.dataset.programCard === tabKey;
+            card.classList.toggle('border-[#0275d8]', isMatch);
+            card.classList.toggle('ring-2', isMatch);
+            card.classList.toggle('ring-[#0275d8]/20', isMatch);
+            card.classList.toggle('border-slate-200', !isMatch);
+        });
+
+        let activePanel = null;
         panels.forEach((panel) => {
             const isMatch = panel.dataset.programPanel === tabKey;
             panel.classList.toggle('hidden', !isMatch);
+            if (isMatch) activePanel = panel;
         });
+
+        if (shouldScroll && activePanel) {
+            activePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
     };
 
     buttons.forEach((btn) => {
-        btn.addEventListener('click', () => activateTab(btn.dataset.programTab));
+        btn.addEventListener('click', () => activateTab(btn.dataset.programTab, false));
+    });
+
+    cards.forEach((card) => {
+        card.addEventListener('click', () => activateTab(card.dataset.programCard, true));
     });
 }
 
@@ -245,6 +297,11 @@ function initFaqAccordion() {
 
             btn.setAttribute('aria-expanded', String(!isExpanded));
             content.classList.toggle('hidden', isExpanded);
+            if (!isExpanded) {
+                content.classList.remove('faq-panel-open');
+                void content.offsetWidth;
+                content.classList.add('faq-panel-open');
+            }
         });
     });
 }

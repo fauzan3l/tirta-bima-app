@@ -17,6 +17,13 @@ document.addEventListener('DOMContentLoaded', () => {
     initAuthModeSwitch();
 });
 
+// Cegah token CSRF basi saat kembali ke halaman login/register lewat tombol Back (bfcache)
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
 /**
  * Mode Gelap / Terang (Sinkron dengan tb-theme di Beranda)
  */

@@ -1,10 +1,12 @@
 @php
     /** @var \Illuminate\Support\Collection<int, \App\Models\User> $athletes */
     /** @var \Illuminate\Support\Collection<int, \App\Models\Attendance> $athleteAttendances */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Attendance> $myAttendances */
     /** @var \Illuminate\Support\Collection<int, \App\Models\DataAtlet> $dataAtlet */
     /** @var \Illuminate\Support\Collection<int, \App\Models\ProgramLatihan> $programs */
     /** @var \Illuminate\Support\Collection<int, \App\Models\BestTime> $bestTimes */
     /** @var \Illuminate\Support\Collection<int, \App\Models\Event> $events */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Berita> $beritas */
     $coachKelompok = $coachKelompok ?? (Auth::user()->kelompok ?? 'Learn To Swim');
     $todayCarbon   = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
     $logoUrl       = asset('images/logo-tbsc.jpeg');

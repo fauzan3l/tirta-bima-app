@@ -78,6 +78,7 @@ html.dark .text-slate-400 {
 
 html.dark input[type="text"],
 html.dark input[type="email"],
+html.dark input[type="tel"],
 html.dark input[type="password"] {
     background-color: #10294d !important;
     border-color: rgba(56, 189, 248, 0.2) !important;
