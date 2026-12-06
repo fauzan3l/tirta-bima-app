@@ -34,6 +34,78 @@ class DashboardController extends Controller
         return str_starts_with($foto, 'data:image/') ? $foto : asset($foto);
     }
 
+    /**
+     * Ubah string waktu (mis. 00:30.30, 00.30.30, 1:02.45, 30.30) ke centisecond (1/100 detik)
+     * agar bisa dibandingkan secara akurat untuk Best Time.
+     */
+    private function parseWaktuToCentiseconds(?string $waktu): ?int
+    {
+        $raw = trim((string) $waktu);
+        if ($raw === '') {
+            return null;
+        }
+
+        // Format MM:SS.cc atau HH:MM:SS.cc
+        if (str_contains($raw, ':')) {
+            $parts = explode(':', $raw);
+            if (count($parts) === 2) {
+                $min = (int) $parts[0];
+                $sec = (float) str_replace(',', '.', $parts[1]);
+                return (int) round(($min * 60 + $sec) * 100);
+            }
+            if (count($parts) === 3) {
+                $hr  = (int) $parts[0];
+                $min = (int) $parts[1];
+                $sec = (float) str_replace(',', '.', $parts[2]);
+                return (int) round(($hr * 3600 + $min * 60 + $sec) * 100);
+            }
+        }
+
+        // Format MM.SS.cc (mis. 00.30.30)
+        $dotParts = explode('.', $raw);
+        if (count($dotParts) === 3) {
+            $min = (int) $dotParts[0];
+            $sec = (int) $dotParts[1];
+            $cs  = (int) str_pad(substr(preg_replace('/[^0-9]/', '', $dotParts[2]), 0, 2), 2, '0');
+            return ($min * 60 + $sec) * 100 + $cs;
+        }
+
+        // Format SS.cc (mis. 30.30)
+        if (is_numeric(str_replace(',', '.', $raw))) {
+            return (int) round(((float) str_replace(',', '.', $raw)) * 100);
+        }
+
+        return null;
+    }
+
+    /**
+     * Ambil seluruh data_atlet dan tentukan kelompok aktifnya berdasarkan kecocokan email
+     * di tabel users (fallback ke data_atlet.kelompok jika email belum terdaftar di users).
+     */
+    private function getDataAtletWithResolvedKelompok(?string $filterKelompok = null)
+    {
+        $userKelompokByEmail = User::whereNotNull('email')
+            ->get(['id', 'email', 'kelompok'])
+            ->mapWithKeys(fn ($u) => [strtolower(trim((string) $u->email)) => $u->kelompok ?? 'Learn To Swim']);
+
+        $all = DataAtlet::orderByDesc('id')->get()->map(function ($d) use ($userKelompokByEmail) {
+            $emailKey = strtolower(trim((string) ($d->email ?? '')));
+            $resolved = ($emailKey !== '' && $userKelompokByEmail->has($emailKey))
+                ? $userKelompokByEmail->get($emailKey)
+                : ($d->kelompok ?? 'Learn To Swim');
+
+            $d->resolved_kelompok = $resolved;
+            return $d;
+        });
+
+        if (!empty($filterKelompok) && strtolower($filterKelompok) !== 'all') {
+            $target = strtolower(trim($filterKelompok));
+            $all = $all->filter(fn ($d) => strtolower((string) $d->resolved_kelompok) === $target)->values();
+        }
+
+        return $all;
+    }
+
     public function index(Request $request)
     {
         $role = Auth::user()->role ?? 'murid';
@@ -52,16 +124,20 @@ class DashboardController extends Controller
         $events        = Event::orderBy('tanggal_mulai')->orderBy('id')->get();
 
         if ($role === 'admin') {
-            $athletes = User::where('role', 'murid')->orderBy('name')->get();
-            $coaches  = User::where('role', 'pelatih')->orderBy('name')->get();
+            $athletes = User::where('role', 'murid')
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'phone', 'role', 'kelompok', 'barcode_token']);
+            $coaches  = User::where('role', 'pelatih')
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'phone', 'role', 'kelompok', 'barcode_token']);
 
-            $athleteAttendances = Attendance::with('user')
+            $athleteAttendances = Attendance::with('user:id,name,role,kelompok')
                 ->whereHas('user', fn ($q) => $q->where('role', 'murid'))
                 ->whereDate('date', $selectedDate)
                 ->orderByDesc('time')
                 ->get();
 
-            $coachAttendances = Attendance::with('user')
+            $coachAttendances = Attendance::with('user:id,name,role,kelompok')
                 ->whereHas('user', fn ($q) => $q->where('role', 'pelatih'))
                 ->whereDate('date', $selectedDate)
                 ->orderByDesc('time')
@@ -91,27 +167,30 @@ class DashboardController extends Controller
             $athletes = User::where('role', 'murid')
                 ->where('kelompok', $coachKelompok)
                 ->orderBy('name')
-                ->get();
+                ->get(['id', 'name', 'email', 'kelompok']);
 
-            $athleteAttendances = Attendance::with('user')
+            $athleteAttendances = Attendance::with('user:id,name,role,kelompok')
                 ->whereHas('user', fn ($q) => $q->where('role', 'murid')->where('kelompok', $coachKelompok))
                 ->whereDate('date', $selectedDate)
                 ->orderByDesc('time')
                 ->get();
 
-            $hadirHariIni = Attendance::whereHas('user', fn ($q) => $q->where('role', 'murid')->where('kelompok', $coachKelompok))
-                ->whereDate('date', $selectedDate)
-                ->whereIn('status', ['hadir', 'telat', 'HADIR', 'TELAT'])
+            $hadirHariIni = $athleteAttendances
+                ->filter(fn ($a) => in_array(strtoupper((string) $a->status), ['HADIR', 'TELAT'], true))
                 ->count();
 
-            $dataAtlet = DataAtlet::where('kelompok', $coachKelompok)->orderByDesc('id')->get();
+            $dataAtlet = $this->getDataAtletWithResolvedKelompok();
+            $coachDataAtletNames = $dataAtlet
+                ->filter(fn ($d) => strtolower((string) $d->resolved_kelompok) === strtolower($coachKelompok))
+                ->pluck('name');
             $athleteNames = $athletes->pluck('name')
-                ->merge($dataAtlet->pluck('name'))
+                ->merge($coachDataAtletNames)
                 ->filter()
                 ->unique()
                 ->values();
 
-            $programs  = ProgramLatihan::where('kelompok', 'like', $coachKelompok . '%')
+            $programs  = ProgramLatihan::select(['id', 'kelompok', 'fase', 'judul_minggu', 'target_event', 'alat', 'tanggal', 'file_path', 'file_name'])
+                ->where('kelompok', 'like', $coachKelompok . '%')
                 ->orderByDesc('tanggal')
                 ->orderByDesc('id')
                 ->get();
@@ -206,12 +285,13 @@ class DashboardController extends Controller
             'foto'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $matchedUser = User::where('email', $validated['email'])->first();
+        $matchedUser = User::whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->first();
+        $resolvedKelompok = $matchedUser?->kelompok ?? $coachKelompok;
 
         $payload = [
             'user_id'      => $matchedUser?->id,
             'name'         => $validated['name'],
-            'kelompok'     => $coachKelompok,
+            'kelompok'     => $resolvedKelompok,
             'nik'          => $validated['nik'] ?? null,
             'nisnas'       => $validated['nisnas'] ?? null,
             'ttl'          => $validated['ttl'] ?? null,
@@ -226,9 +306,7 @@ class DashboardController extends Controller
         $record = null;
 
         if (!empty($validated['id'])) {
-            $record = DataAtlet::where('id', $validated['id'])
-                ->where('kelompok', $coachKelompok)
-                ->first();
+            $record = DataAtlet::find($validated['id']);
         }
 
         if (!$record && $matchedUser) {
@@ -236,7 +314,7 @@ class DashboardController extends Controller
         }
 
         if (!$record) {
-            $record = DataAtlet::where('email', $validated['email'])->first();
+            $record = DataAtlet::whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->first();
         }
 
         if ($request->hasFile('foto')) {
@@ -256,10 +334,13 @@ class DashboardController extends Controller
             $record = DataAtlet::create($payload);
         }
 
+        $record->resolved_kelompok = $resolvedKelompok;
+
         return response()->json([
             'success'    => true,
             'message'    => 'Data atlet berhasil disimpan ke tabel data_atlet.',
             'data_atlet' => $record,
+            'kelompok'   => $resolvedKelompok,
             'foto_url'   => $this->resolveFotoUrl($record->foto),
         ]);
     }
@@ -273,8 +354,7 @@ class DashboardController extends Controller
             ], 403);
         }
 
-        $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
-        $record = DataAtlet::where('id', $id)->where('kelompok', $coachKelompok)->first();
+        $record = DataAtlet::find($id);
 
         if (!$record) {
             return response()->json([
@@ -298,7 +378,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function exportDataAtlet()
+    public function exportDataAtlet(Request $request)
     {
         if (!in_array(Auth::user()?->role, ['pelatih', 'admin'], true)) {
             return response()->json([
@@ -307,33 +387,35 @@ class DashboardController extends Controller
             ], 403);
         }
 
-        $coachKelompok = Auth::user()->kelompok ?? 'Learn To Swim';
-        $query = DataAtlet::orderBy('name');
-        if (Auth::user()->role === 'pelatih') {
-            $query->where('kelompok', $coachKelompok);
-        }
+        $filterKelompok = $request->query('kelompok', 'all');
+        $labelKelompok = (!empty($filterKelompok) && strtolower($filterKelompok) !== 'all')
+            ? $filterKelompok
+            : 'Semua Kelompok';
 
-        $rows = $query->get()->map(function ($d) {
-            return [
-                'id'           => $d->id,
-                'name'         => $d->name,
-                'kelompok'     => $d->kelompok,
-                'nik'          => $d->nik,
-                'nisnas'       => $d->nisnas,
-                'ttl'          => $d->ttl,
-                'phone'        => $d->phone,
-                'email'        => $d->email,
-                'tinggi_badan' => $d->tinggi_badan,
-                'berat_badan'  => $d->berat_badan,
-                'sekolah'      => $d->sekolah,
-                'kelas'        => $d->kelas,
-                'foto_url'     => $this->resolveFotoUrl($d->foto),
-            ];
-        })->values();
+        $rows = $this->getDataAtletWithResolvedKelompok($filterKelompok)
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->map(function ($d) {
+                return [
+                    'id'           => $d->id,
+                    'name'         => $d->name,
+                    'kelompok'     => $d->resolved_kelompok ?? $d->kelompok ?? 'Learn To Swim',
+                    'nik'          => $d->nik,
+                    'nisnas'       => $d->nisnas,
+                    'ttl'          => $d->ttl,
+                    'phone'        => $d->phone,
+                    'email'        => $d->email,
+                    'tinggi_badan' => $d->tinggi_badan,
+                    'berat_badan'  => $d->berat_badan,
+                    'sekolah'      => $d->sekolah,
+                    'kelas'        => $d->kelas,
+                    'foto_url'     => $this->resolveFotoUrl($d->foto),
+                ];
+            })->values();
 
         return response()->json([
             'success'  => true,
-            'kelompok' => $coachKelompok,
+            'kelompok' => $labelKelompok,
             'data'     => $rows,
         ]);
     }
@@ -504,12 +586,62 @@ class DashboardController extends Controller
             }
         }
 
+        $existingRecords = BestTime::where('nama_atlet', $validated['nama_atlet'])
+            ->where('gaya', $validated['gaya'])
+            ->where('jarak', $validated['jarak'])
+            ->get();
+
+        $newCs = $this->parseWaktuToCentiseconds($validated['waktu']);
+
+        if ($existingRecords->isNotEmpty() && $newCs !== null) {
+            $fastestExisting = null;
+            $fastestCs = null;
+
+            foreach ($existingRecords as $rec) {
+                $recCs = $this->parseWaktuToCentiseconds($rec->waktu);
+                if ($recCs !== null && ($fastestCs === null || $recCs < $fastestCs)) {
+                    $fastestCs = $recCs;
+                    $fastestExisting = $rec;
+                }
+            }
+
+            // Jika sudah ada catatan yang lebih cepat atau sama, pertahankan rekor yang lebih cepat
+            if ($fastestExisting && $fastestCs !== null && $newCs >= $fastestCs) {
+                return response()->json([
+                    'success'          => true,
+                    'status_best_time' => 'kept_faster',
+                    'message'          => 'Waktu ' . $validated['waktu'] . ' tercatat, namun Best Time tetap ' . $fastestExisting->waktu . ' (lebih cepat).',
+                    'best_time'        => $fastestExisting,
+                    'recorded_waktu'   => $validated['waktu'],
+                    'replaced_ids'     => [],
+                ]);
+            }
+
+            // Waktu baru lebih cepat -> hapus catatan lama dan ganti dengan yang baru
+            $replacedIds = $existingRecords->pluck('id')->all();
+            $previousWaktu = $fastestExisting?->waktu;
+            BestTime::whereIn('id', $replacedIds)->delete();
+
+            $bestTime = BestTime::create($validated);
+
+            return response()->json([
+                'success'          => true,
+                'status_best_time' => 'updated',
+                'message'          => 'Rekor baru! Best Time diperbarui' . ($previousWaktu ? (' dari ' . $previousWaktu . ' menjadi ' . $bestTime->waktu) : (' menjadi ' . $bestTime->waktu)) . '.',
+                'best_time'        => $bestTime,
+                'previous_waktu'   => $previousWaktu,
+                'replaced_ids'     => $replacedIds,
+            ]);
+        }
+
         $bestTime = BestTime::create($validated);
 
         return response()->json([
-            'success'   => true,
-            'message'   => 'Catatan Best Time berhasil disimpan.',
-            'best_time' => $bestTime,
+            'success'          => true,
+            'status_best_time' => 'created',
+            'message'          => 'Catatan Best Time berhasil disimpan.',
+            'best_time'        => $bestTime,
+            'replaced_ids'     => [],
         ]);
     }
 

@@ -50,6 +50,10 @@ const pelatihTabInfo = {
         title: 'Program Latihan',
         subtitle: 'Upload file program & keterangan latihan mingguan atlet'
     },
+    'stopwatch': {
+        title: 'Pengambilan Waktu',
+        subtitle: 'Stopwatch atlet hadir dengan penyimpanan otomatis ke Best Time'
+    },
     'best-time': {
         title: 'Best Time Atlet',
         subtitle: 'Rekam dan pantau catatan waktu terbaik atlet bimbingan'
@@ -196,6 +200,9 @@ function handleManualAbsenPelatihMurid(e) {
     })
     .then(data => {
         tambahBarisKehadiranPelatih(data.user_name, data.time, data.sesi, data.status);
+        if (data.status === 'HADIR' || data.status === 'TELAT') {
+            tambahAtletHadirStopwatch(data.user_name);
+        }
         closeModal('modal-kehadiran');
         e.target.reset();
         pilihOpsiPertama('pelatih_manual_nama');
@@ -236,8 +243,38 @@ function tambahBarisKehadiranPelatih(nama, waktu, sesi, status) {
     tbody.prepend(tr);
 }
 
-function renderRowDataAtlet(d, fotoUrl = null) {
+function getPelatihKelompokBadgeClass(kel) {
+    if (kel === 'Champions') return 'bg-[#0b2447] text-white border-[#0b2447]';
+    if (kel === 'Intermediate') return 'bg-slate-100 text-[#0275d8] border-slate-200';
+    return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+}
+
+function filterDataAtletKelompok() {
+    const select = document.getElementById('filter-kelompok-atlet');
+    const tbody = document.getElementById('tabel-data-atlet-body');
+    if (!select || !tbody) return;
+
+    const selected = (select.value || 'all').toLowerCase();
+    const dataRows = Array.from(tbody.querySelectorAll('tr[data-kelompok]'));
+    let visibleCount = 0;
+
+    dataRows.forEach((row) => {
+        const rowKel = (row.getAttribute('data-kelompok') || '').toLowerCase();
+        const show = selected === 'all' || rowKel === selected;
+        row.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
+    });
+
+    const emptyFilterRow = document.getElementById('empty-filter-data-atlet-row');
+    if (emptyFilterRow) {
+        emptyFilterRow.classList.toggle('hidden', dataRows.length === 0 || visibleCount > 0);
+    }
+}
+
+function renderRowDataAtlet(d, fotoUrl = null, kelompokOverride = null) {
     const idNum = Number(d.id) || 0;
+    const kel = kelompokOverride || d.resolved_kelompok || d.kelompok || 'Learn To Swim';
+    const kelClass = getPelatihKelompokBadgeClass(kel);
     const resolvedFoto = fotoUrl || (d.foto ? (String(d.foto).startsWith('data:image/') ? d.foto : '/' + String(d.foto).replace(/^\/+/, '')) : '');
     const initial = escapeHtml((d.name || 'A').trim().charAt(0).toUpperCase() || 'A');
     const safeName = escapeJsAttr(d.name || '');
@@ -263,6 +300,9 @@ function renderRowDataAtlet(d, fotoUrl = null) {
                 </div>
                 <span>${escapeHtml(d.name || '-')}</span>
             </div>
+        </td>
+        <td class="py-3 px-3 text-center">
+            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${kelClass}">${escapeHtml(kel)}</span>
         </td>
         <td class="py-3 px-3 font-mono text-slate-600">${escapeHtml(d.nik || '-')}</td>
         <td class="py-3 px-3 font-mono text-slate-600">${escapeHtml(d.nisnas || '-')}</td>
@@ -373,9 +413,13 @@ function hapusDataAtlet(id, nama) {
         if (row) row.remove();
 
         const tbody = document.getElementById('tabel-data-atlet-body');
-        if (tbody && tbody.querySelectorAll('tr').length === 0) {
-            tbody.innerHTML = `<tr id="empty-data-atlet-row"><td colspan="11" class="py-6 text-center text-slate-400">Belum ada data atlet terdaftar.</td></tr>`;
+        if (tbody && tbody.querySelectorAll('tr[data-kelompok]').length === 0) {
+            const emptyRow = document.createElement('tr');
+            emptyRow.id = 'empty-data-atlet-row';
+            emptyRow.innerHTML = `<td colspan="12" class="py-6 text-center text-slate-400">Belum ada data atlet terdaftar.</td>`;
+            tbody.prepend(emptyRow);
         }
+        filterDataAtletKelompok();
 
         alert(data.message || 'Data atlet berhasil dihapus.');
     })
@@ -426,6 +470,7 @@ function handleSimpanDataAtlet(e) {
     })
     .then(data => {
         const d = data.data_atlet;
+        const resolvedKel = data.kelompok || d.resolved_kelompok || d.kelompok || 'Learn To Swim';
         const tbody = document.getElementById('tabel-data-atlet-body');
         if (tbody) {
             const emptyRow = tbody.querySelector('#empty-data-atlet-row');
@@ -433,13 +478,16 @@ function handleSimpanDataAtlet(e) {
 
             let tr = document.getElementById('row-data-atlet-' + d.id);
             if (tr) {
-                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null);
+                tr.setAttribute('data-kelompok', resolvedKel);
+                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null, resolvedKel);
             } else {
                 tr = document.createElement('tr');
                 tr.id = 'row-data-atlet-' + d.id;
-                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null);
+                tr.setAttribute('data-kelompok', resolvedKel);
+                tr.innerHTML = renderRowDataAtlet(d, data.foto_url || null, resolvedKel);
                 tbody.prepend(tr);
             }
+            filterDataAtletKelompok();
         }
 
         closeModal('modal-data-atlet');
@@ -723,34 +771,7 @@ function handleSimpanBestTime(e) {
         return data;
     })
     .then(data => {
-        const bt = data.best_time;
-        const tbody = document.getElementById('tabel-best-time-body');
-        if (tbody) {
-            const emptyRow = tbody.querySelector('#empty-best-time-row');
-            if (emptyRow) emptyRow.remove();
-
-            const safeNama = escapeJsAttr(bt.nama_atlet || '');
-            const btId = Number(bt.id) || 0;
-            const tr = document.createElement('tr');
-            tr.id = 'row-best-time-' + btId;
-            tr.innerHTML = `
-                <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(bt.nama_atlet)}</td>
-                <td class="py-3 px-3">${escapeHtml(bt.gaya)}</td>
-                <td class="py-3 px-3 text-center">${escapeHtml(bt.jarak)}</td>
-                <td class="py-3 px-3 text-center">
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(bt.waktu)}</span>
-                </td>
-                <td class="py-3 px-3 text-slate-500">${escapeHtml(bt.tanggal)}</td>
-                <td class="py-3 px-3 text-slate-600">${escapeHtml(bt.keterangan || '-')}</td>
-                <td class="py-3 px-3 text-center">
-                    <button type="button" onclick="hapusBestTime(${btId}, '${safeNama}')"
-                        class="bg-white hover:bg-red-600 text-red-600 hover:text-white border border-slate-300 hover:border-red-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
-                        Hapus
-                    </button>
-                </td>
-            `;
-            tbody.prepend(tr);
-        }
+        syncBestTimeTableFromResponse(data);
 
         closeModal('modal-best-time');
         e.target.reset();
@@ -939,7 +960,8 @@ async function exportDataAtletExcel() {
     }
 
     try {
-        const res = await fetch('/pelatih/export-data-atlet', {
+        const selectedKelompok = document.getElementById('filter-kelompok-atlet')?.value || 'all';
+        const res = await fetch('/pelatih/export-data-atlet?kelompok=' + encodeURIComponent(selectedKelompok), {
             headers: {
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': getCsrfToken()
@@ -952,11 +974,11 @@ async function exportDataAtletExcel() {
 
         const rows = json.data || [];
         if (rows.length === 0) {
-            alert('Belum ada data atlet untuk di-export.');
+            alert('Belum ada data atlet pada kelompok yang dipilih untuk di-export.');
             return;
         }
 
-        const kelompok = json.kelompok || 'Atlet';
+        const kelompok = json.kelompok || 'Semua Kelompok';
         const workbook = new ExcelJS.Workbook();
         workbook.creator = 'Tirta Bima Swimming Club';
         workbook.created = new Date();
@@ -966,15 +988,15 @@ async function exportDataAtletExcel() {
         });
 
         // Judul Dokumen (Row 1-2)
-        sheet.mergeCells('A1:L1');
+        sheet.mergeCells('A1:M1');
         const titleCell = sheet.getCell('A1');
-        titleCell.value = `DATA ATLET TIRTA BIMA SWIMMING CLUB — KELOMPOK ${String(kelompok).toUpperCase()}`;
+        titleCell.value = `DATA ATLET TIRTA BIMA SWIMMING CLUB — ${String(kelompok).toUpperCase()}`;
         titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
         titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B2447' } };
         titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
         sheet.getRow(1).height = 28;
 
-        sheet.mergeCells('A2:L2');
+        sheet.mergeCells('A2:M2');
         const subCell = sheet.getCell('A2');
         subCell.value = `Diekspor pada: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })} · Total: ${rows.length} Atlet`;
         subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF475569' } };
@@ -986,6 +1008,7 @@ async function exportDataAtletExcel() {
             'No',
             'Foto',
             'Nama Lengkap',
+            'Kelompok',
             'NIK',
             'NISNAS',
             'Tempat Tanggal Lahir',
@@ -997,7 +1020,7 @@ async function exportDataAtletExcel() {
             'Kelas'
         ];
 
-        const colWidths = [6, 13, 24, 20, 16, 24, 16, 26, 17, 16, 22, 12];
+        const colWidths = [6, 13, 24, 16, 20, 16, 24, 16, 26, 17, 16, 22, 12];
         colWidths.forEach((w, idx) => {
             sheet.getColumn(idx + 1).width = w;
         });
@@ -1032,6 +1055,7 @@ async function exportDataAtletExcel() {
                 i + 1,
                 d.foto_url ? '' : '-',
                 d.name || '-',
+                d.kelompok || 'Learn To Swim',
                 d.nik ? String(d.nik) : '-',
                 d.nisnas ? String(d.nisnas) : '-',
                 d.ttl || '-',
@@ -1048,13 +1072,13 @@ async function exportDataAtletExcel() {
             row.eachCell((cell, colNumber) => {
                 cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
                 cell.border = thinBorder;
-                const isCentered = [1, 2, 9, 10, 12].includes(colNumber);
+                const isCentered = [1, 2, 4, 10, 11, 13].includes(colNumber);
                 cell.alignment = {
                     vertical: 'middle',
                     horizontal: isCentered ? 'center' : 'left',
                     wrapText: true
                 };
-                if ([4, 5, 7].includes(colNumber)) {
+                if ([5, 6, 8].includes(colNumber)) {
                     cell.numFmt = '@';
                 }
                 if (i % 2 === 1) {
@@ -1104,6 +1128,449 @@ async function exportDataAtletExcel() {
             btn.innerHTML = origHtml;
         }
     }
+}
+
+// =========================================================
+// PENGAMBILAN WAKTU MULTI-ATLET (SPLIT + AUTO-REPLACE BEST TIME)
+// =========================================================
+let swLanes = [];
+let swRunning = false;
+let swStartPerf = 0;
+let swElapsedMs = 0;
+let swRafId = null;
+
+function syncBestTimeTableFromResponse(data) {
+    const tbody = document.getElementById('tabel-best-time-body');
+    if (!tbody || !data) return;
+
+    if (Array.isArray(data.replaced_ids)) {
+        data.replaced_ids.forEach((oldId) => {
+            document.getElementById('row-best-time-' + oldId)?.remove();
+        });
+    }
+
+    if (data.status_best_time === 'kept_faster') {
+        return;
+    }
+
+    const bt = data.best_time;
+    if (!bt) return;
+
+    tbody.querySelector('#empty-best-time-row')?.remove();
+    const btId = Number(bt.id) || 0;
+    document.getElementById('row-best-time-' + btId)?.remove();
+
+    const safeNama = escapeJsAttr(bt.nama_atlet || '');
+    const tr = document.createElement('tr');
+    tr.id = 'row-best-time-' + btId;
+    tr.innerHTML = `
+        <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(bt.nama_atlet)}</td>
+        <td class="py-3 px-3">${escapeHtml(bt.gaya)}</td>
+        <td class="py-3 px-3 text-center">${escapeHtml(bt.jarak)}</td>
+        <td class="py-3 px-3 text-center">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(bt.waktu)}</span>
+        </td>
+        <td class="py-3 px-3 text-slate-500">${escapeHtml(bt.tanggal)}</td>
+        <td class="py-3 px-3 text-slate-600">${escapeHtml(bt.keterangan || '-')}</td>
+        <td class="py-3 px-3 text-center">
+            <button type="button" onclick="hapusBestTime(${btId}, '${safeNama}')"
+                class="bg-white hover:bg-red-600 text-red-600 hover:text-white border border-slate-300 hover:border-red-600 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                Hapus
+            </button>
+        </td>
+    `;
+    tbody.prepend(tr);
+}
+
+function formatStopwatchMs(ms) {
+    const totalCs = Math.max(0, Math.floor(ms / 10));
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const sec = totalSec % 60;
+    const min = Math.floor(totalSec / 60);
+    return (
+        String(min).padStart(2, '0') + ':' +
+        String(sec).padStart(2, '0') + '.' +
+        String(cs).padStart(2, '0')
+    );
+}
+
+function tambahAtletHadirStopwatch(nama) {
+    const list = document.getElementById('sw-athlete-list');
+    if (!list || !nama) return;
+
+    const existing = Array.from(list.querySelectorAll('.sw-athlete-btn'))
+        .some((b) => (b.getAttribute('data-athlete-name') || '').trim().toLowerCase() === nama.trim().toLowerCase());
+    if (existing) return;
+
+    document.getElementById('sw-empty-athletes')?.remove();
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-athlete-name', nama);
+    btn.className = 'sw-athlete-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#0275d8] hover:bg-sky-50/50 transition flex items-center justify-between gap-2';
+    btn.innerHTML = `<span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(nama)}</span><span class="text-[10px] font-semibold text-slate-400 shrink-0">Pilih</span>`;
+    btn.addEventListener('click', () => pilihAtletStopwatch(btn));
+    list.prepend(btn);
+
+    const countEl = document.getElementById('sw-present-count');
+    if (countEl) {
+        const total = list.querySelectorAll('.sw-athlete-btn').length;
+        countEl.textContent = total + ' Hadir';
+    }
+}
+
+function syncStopwatchAthleteButtons() {
+    const selectedOrder = new Map();
+    swLanes.forEach((lane, idx) => selectedOrder.set(lane.name, idx + 1));
+
+    document.querySelectorAll('.sw-athlete-btn').forEach((el) => {
+        const nama = el.getAttribute('data-athlete-name') || '';
+        const order = selectedOrder.get(nama);
+        const isActive = Boolean(order);
+
+        el.classList.toggle('border-[#0275d8]', isActive);
+        el.classList.toggle('bg-[#0275d8]', isActive);
+        el.classList.toggle('text-white', isActive);
+        el.classList.toggle('border-slate-200', !isActive);
+        el.classList.toggle('bg-slate-50', !isActive);
+
+        const spans = el.querySelectorAll('span');
+        if (spans[0]) {
+            spans[0].classList.toggle('text-white', isActive);
+            spans[0].classList.toggle('text-slate-800', !isActive);
+        }
+        if (spans[1]) {
+            spans[1].textContent = isActive ? ('Lintasan #' + order) : 'Pilih';
+            spans[1].classList.toggle('text-sky-100', isActive);
+            spans[1].classList.toggle('text-slate-400', !isActive);
+        }
+    });
+
+    const countEl = document.getElementById('sw-selected-count');
+    if (countEl) {
+        countEl.textContent = swLanes.length + ' atlet dipilih';
+    }
+
+    const toggleBtn = document.getElementById('sw-btn-toggle');
+    if (toggleBtn && !swRunning) {
+        toggleBtn.disabled = swLanes.length === 0;
+    }
+}
+
+function renderStopwatchLanes() {
+    const container = document.getElementById('sw-active-lanes');
+    if (!container) return;
+
+    if (swLanes.length === 0) {
+        container.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-400">Belum ada atlet dipilih. Klik satu atau beberapa nama atlet di kolom kiri.</div>`;
+        return;
+    }
+
+    container.innerHTML = swLanes.map((lane, idx) => {
+        const statusHtml = lane.saveNote
+            ? `<p class="text-[11px] font-semibold mt-1 ${lane.saveError ? 'text-red-600' : 'text-[#0275d8]'}">${escapeHtml(lane.saveNote)}</p>`
+            : '';
+
+        const timeDisplay = lane.finished && lane.finalTime
+            ? `<span class="px-2.5 py-1 rounded-lg bg-[#0b2447] text-sky-300 font-mono text-xs font-bold">${escapeHtml(lane.finalTime)}</span>`
+            : `<span class="sw-lane-live-time font-mono text-xs font-bold text-slate-500">${swRunning ? formatStopwatchMs(swElapsedMs) : '00:00.00'}</span>`;
+
+        const actionsHtml = lane.finished
+            ? `<span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-semibold">Tercatat</span>`
+            : `
+                <button type="button" onclick="finishAthleteStopwatch(${idx})" ${!swRunning ? 'disabled' : ''}
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0275d8] hover:bg-sky-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                    Split
+                </button>
+            `;
+
+        return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-[#0b2447] text-white text-[10px] font-bold">#${idx + 1}</span>
+                        <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(lane.name)}</span>
+                        ${timeDisplay}
+                    </div>
+                    ${statusHtml}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                    ${actionsHtml}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function pilihAtletStopwatch(btn) {
+    if (swRunning) {
+        alert('Hentikan stopwatch yang sedang berjalan terlebih dahulu sebelum mengubah daftar atlet.');
+        return;
+    }
+
+    const nama = btn.getAttribute('data-athlete-name') || '';
+    if (!nama) return;
+
+    const existingIdx = swLanes.findIndex((l) => l.name === nama);
+    if (existingIdx !== -1) {
+        swLanes.splice(existingIdx, 1);
+    } else {
+        swLanes.push({
+            name: nama,
+            splits: [],
+            finished: false,
+            finalTime: null,
+            saveNote: '',
+            saveError: false
+        });
+    }
+
+    const statusEl = document.getElementById('sw-status-msg');
+    if (statusEl) {
+        statusEl.textContent = swLanes.length
+            ? `${swLanes.length} atlet siap diambil waktunya bersamaan. Tekan Start Semua.`
+            : 'Pilih 1 atau beberapa atlet hadir di sebelah kiri, lalu tekan Start Semua.';
+    }
+
+    syncStopwatchAthleteButtons();
+    renderStopwatchLanes();
+}
+
+function clearAllStopwatchAthletes() {
+    if (swRunning) {
+        alert('Hentikan stopwatch terlebih dahulu sebelum mereset pilihan atlet.');
+        return;
+    }
+    swLanes = [];
+    swElapsedMs = 0;
+    const displayEl = document.getElementById('sw-display');
+    const statusEl = document.getElementById('sw-status-msg');
+    if (displayEl) displayEl.textContent = '00:00.00';
+    if (statusEl) statusEl.textContent = 'Pilihan dikosongkan. Pilih atlet hadir di sebelah kiri untuk mulai.';
+    syncStopwatchAthleteButtons();
+    renderStopwatchLanes();
+}
+
+function tickStopwatch() {
+    if (!swRunning) return;
+    swElapsedMs = performance.now() - swStartPerf;
+    const formatted = formatStopwatchMs(swElapsedMs);
+
+    const displayEl = document.getElementById('sw-display');
+    if (displayEl) displayEl.textContent = formatted;
+
+    document.querySelectorAll('.sw-lane-live-time').forEach((el) => {
+        el.textContent = formatted;
+    });
+
+    swRafId = requestAnimationFrame(tickStopwatch);
+}
+
+function stopMasterClockUi() {
+    swRunning = false;
+    if (swRafId) cancelAnimationFrame(swRafId);
+    const toggleBtn = document.getElementById('sw-btn-toggle');
+    if (toggleBtn) {
+        toggleBtn.disabled = swLanes.length === 0;
+        toggleBtn.innerHTML = '<i class="fa-solid fa-play"></i><span>Start Semua</span>';
+        toggleBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+        toggleBtn.classList.add('bg-[#0275d8]', 'hover:bg-sky-500');
+    }
+}
+
+function toggleStopwatch() {
+    if (swLanes.length === 0) {
+        alert('Pilih minimal 1 atlet yang hadir terlebih dahulu.');
+        return;
+    }
+
+    const toggleBtn = document.getElementById('sw-btn-toggle');
+    const statusEl = document.getElementById('sw-status-msg');
+
+    if (!swRunning) {
+        // Reset status finish/split tiap lane agar bisa mulai heat baru
+        swLanes.forEach((l) => {
+            l.splits = [];
+            l.finished = false;
+            l.finalTime = null;
+            l.saveNote = '';
+            l.saveError = false;
+        });
+
+        swRunning = true;
+        swElapsedMs = 0;
+        swStartPerf = performance.now();
+
+        if (toggleBtn) {
+            toggleBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Stop &amp; Simpan Sisa</span>';
+            toggleBtn.classList.remove('bg-[#0275d8]', 'hover:bg-sky-500');
+            toggleBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+        }
+        if (statusEl) {
+            statusEl.textContent = `Stopwatch berjalan untuk ${swLanes.length} atlet — tekan Split pada atlet yang sudah finis.`;
+        }
+        renderStopwatchLanes();
+        swRafId = requestAnimationFrame(tickStopwatch);
+    } else {
+        // Stop semua atlet yang belum finish sekaligus
+        const finalWaktu = formatStopwatchMs(performance.now() - swStartPerf);
+        const displayEl = document.getElementById('sw-display');
+        if (displayEl) displayEl.textContent = finalWaktu;
+
+        stopMasterClockUi();
+
+        swLanes.forEach((lane) => {
+            if (!lane.finished) {
+                lane.finished = true;
+                lane.finalTime = finalWaktu;
+                lane.saveNote = 'Menyimpan otomatis...';
+                autoSaveStopwatchResult(lane, finalWaktu);
+            }
+        });
+
+        if (statusEl) {
+            statusEl.textContent = 'Semua lintasan selesai. Hasil sedang/telah tersimpan otomatis.';
+        }
+        renderStopwatchLanes();
+    }
+}
+
+function recordAthleteSplit(idx) {
+    if (!swRunning || !swLanes[idx] || swLanes[idx].finished) return;
+    const splitWaktu = formatStopwatchMs(performance.now() - swStartPerf);
+    swLanes[idx].splits.push(splitWaktu);
+    renderStopwatchLanes();
+}
+
+function finishAthleteStopwatch(idx) {
+    if (!swRunning || !swLanes[idx] || swLanes[idx].finished) return;
+    const finalWaktu = formatStopwatchMs(performance.now() - swStartPerf);
+    const lane = swLanes[idx];
+    lane.finished = true;
+    lane.finalTime = finalWaktu;
+    lane.saveNote = 'Menyimpan otomatis...';
+
+    const allDone = swLanes.every((l) => l.finished);
+    if (allDone) {
+        const displayEl = document.getElementById('sw-display');
+        if (displayEl) displayEl.textContent = finalWaktu;
+        stopMasterClockUi();
+        const statusEl = document.getElementById('sw-status-msg');
+        if (statusEl) statusEl.textContent = 'Semua atlet di heat ini telah finish & otomatis disimpan.';
+    }
+
+    renderStopwatchLanes();
+    autoSaveStopwatchResult(lane, finalWaktu);
+}
+
+function resetStopwatch() {
+    stopMasterClockUi();
+    swElapsedMs = 0;
+    swLanes.forEach((l) => {
+        l.splits = [];
+        l.finished = false;
+        l.finalTime = null;
+        l.saveNote = '';
+        l.saveError = false;
+    });
+
+    const displayEl = document.getElementById('sw-display');
+    const statusEl = document.getElementById('sw-status-msg');
+    if (displayEl) displayEl.textContent = '00:00.00';
+    if (statusEl) {
+        statusEl.textContent = swLanes.length
+            ? `Stopwatch direset. ${swLanes.length} atlet siap mulai lagi.`
+            : 'Pilih 1 atau beberapa atlet hadir di sebelah kiri, lalu tekan Start Semua.';
+    }
+    renderStopwatchLanes();
+}
+
+function autoSaveStopwatchResult(lane, waktuStr) {
+    const namaAtlet = lane.name;
+    const gaya = document.getElementById('sw_gaya')?.value || 'Gaya Bebas';
+    const jarak = document.getElementById('sw_jarak')?.value || '50m';
+    const keterangan = document.getElementById('sw_keterangan')?.value.trim() || 'Pengambilan Waktu Latihan';
+    const tanggal = document.getElementById('filter-tanggal')?.value || new Date().toISOString().slice(0, 10);
+
+    const resBody = document.getElementById('sw-results-body');
+    let tempRow = null;
+    if (resBody) {
+        document.getElementById('sw-empty-results')?.remove();
+        tempRow = document.createElement('tr');
+        tempRow.innerHTML = `
+            <td class="py-3 px-3 font-semibold text-slate-900">${escapeHtml(namaAtlet)}</td>
+            <td class="py-3 px-3">${escapeHtml(gaya)}</td>
+            <td class="py-3 px-3 text-center">${escapeHtml(jarak)}</td>
+            <td class="py-3 px-3 text-center">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 text-[#0275d8] border border-slate-200">${escapeHtml(waktuStr)}</span>
+            </td>
+            <td class="py-3 px-3 text-center text-slate-500 sw-save-cell">Menyimpan...</td>
+        `;
+        resBody.prepend(tempRow);
+    }
+
+    fetch('/pelatih/store-best-time', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': getCsrfToken()
+        },
+        body: JSON.stringify({
+            nama_atlet: namaAtlet,
+            gaya: gaya,
+            jarak: jarak,
+            waktu: waktuStr,
+            tanggal: tanggal,
+            keterangan: keterangan
+        })
+    })
+    .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+        return data;
+    })
+    .then((data) => {
+        let badgeText = 'Tersimpan';
+        let noteText = 'Tersimpan ke Best Time';
+
+        if (data.status_best_time === 'updated') {
+            badgeText = data.previous_waktu ? `Rekor Baru (← ${data.previous_waktu})` : 'Rekor Baru!';
+            noteText = data.message || 'Rekor baru! Best Time diperbarui.';
+        } else if (data.status_best_time === 'kept_faster') {
+            badgeText = `Tetap ${data.best_time?.waktu || ''}`;
+            noteText = data.message || 'Best Time lama lebih cepat (dipertahankan).';
+        }
+
+        lane.saveNote = noteText;
+        lane.saveError = false;
+        renderStopwatchLanes();
+
+        if (tempRow) {
+            const cell = tempRow.querySelector('.sw-save-cell');
+            if (cell) {
+                const badgeClass = data.status_best_time === 'kept_faster'
+                    ? 'bg-slate-100 text-slate-600 border-slate-200'
+                    : 'bg-slate-100 text-[#0275d8] border-slate-200';
+                cell.innerHTML = `<span class="px-2.5 py-1 rounded-full text-[10px] font-semibold border ${badgeClass}">${escapeHtml(badgeText)}</span>`;
+            }
+        }
+
+        syncBestTimeTableFromResponse(data);
+    })
+    .catch((err) => {
+        lane.saveNote = 'Gagal simpan: ' + err.message;
+        lane.saveError = true;
+        renderStopwatchLanes();
+
+        if (tempRow) {
+            const cell = tempRow.querySelector('.sw-save-cell');
+            if (cell) {
+                cell.innerHTML = '<span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-red-600 border border-slate-200">Gagal</span>';
+            }
+        }
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

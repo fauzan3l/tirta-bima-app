@@ -114,6 +114,10 @@
                         <i class="fa-solid fa-dumbbell text-sm w-5 text-center text-sky-400"></i>
                         <span>Program Latihan</span>
                     </button>
+                    <button onclick="switchTab('stopwatch')" id="btn-stopwatch" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
+                        <i class="fa-solid fa-stopwatch-20 text-sm w-5 text-center text-sky-400"></i>
+                        <span>Pengambilan Waktu</span>
+                    </button>
                     <button onclick="switchTab('best-time')" id="btn-best-time" class="nav-tab is-inactive w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl transition text-slate-300 hover:bg-white/10 hover:text-white">
                         <i class="fa-solid fa-stopwatch text-sm w-5 text-center text-sky-400"></i>
                         <span>Best Time</span>
@@ -340,9 +344,16 @@
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Daftar Data Atlet</h3>
-                            <p class="text-xs text-slate-500">Biodata lengkap, data fisik, serta sekolah dan kelas atlet</p>
+                            <p class="text-xs text-slate-500">Biodata lengkap seluruh atlet — kelompok otomatis mengikuti akun email terdaftar</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-kelompok-atlet" onchange="filterDataAtletKelompok()" aria-label="Filter kelompok atlet"
+                                class="bg-white text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition shadow-sm">
+                                <option value="all">Semua Kelompok</option>
+                                <option value="Learn To Swim">Learn To Swim</option>
+                                <option value="Intermediate">Intermediate</option>
+                                <option value="Champions">Champions</option>
+                            </select>
                             <button type="button" id="btn-export-data-atlet" onclick="exportDataAtletExcel()"
                                 class="inline-flex items-center justify-center space-x-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-sm">
                                 <i class="fa-solid fa-file-excel text-[#0275d8]"></i>
@@ -361,6 +372,7 @@
                             <thead>
                                 <tr class="border-b border-slate-100 text-slate-400 uppercase font-semibold">
                                     <th class="pb-3 px-3">Nama</th>
+                                    <th class="pb-3 px-3 text-center">Kelompok</th>
                                     <th class="pb-3 px-3">NIK</th>
                                     <th class="pb-3 px-3">NISNAS</th>
                                     <th class="pb-3 px-3">Tempat Tanggal Lahir</th>
@@ -379,8 +391,14 @@
                                         /** @var \App\Models\DataAtlet $d */
                                         $atletFotoUrl = !empty($d->foto) ? (str_starts_with($d->foto, 'data:image/') ? $d->foto : asset($d->foto)) : null;
                                         $atletInitial = strtoupper(substr($d->name ?? 'A', 0, 1));
+                                        $dKelompok = $d->resolved_kelompok ?? $d->kelompok ?? 'Learn To Swim';
+                                        $dKelClass = match($dKelompok) {
+                                            'Champions'    => 'bg-[#0b2447] text-white border-[#0b2447]',
+                                            'Intermediate' => 'bg-slate-100 text-[#0275d8] border-slate-200',
+                                            default        => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                                        };
                                     @endphp
-                                    <tr id="row-data-atlet-{{ $d->id }}">
+                                    <tr id="row-data-atlet-{{ $d->id }}" data-kelompok="{{ $dKelompok }}">
                                         <td class="py-3 px-3 font-semibold text-slate-900">
                                             <div class="flex items-center gap-2.5">
                                                 <div class="w-8 h-8 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] font-bold text-[#0b2447] shrink-0">
@@ -393,6 +411,9 @@
                                                 <span>{{ $d->name }}</span>
                                             </div>
                                         </td>
+                                        <td class="py-3 px-3 text-center">
+                                            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap {{ $dKelClass }}">{{ $dKelompok }}</span>
+                                        </td>
                                         <td class="py-3 px-3 font-mono text-slate-600">{{ $d->nik ?? '-' }}</td>
                                         <td class="py-3 px-3 font-mono text-slate-600">{{ $d->nisnas ?? '-' }}</td>
                                         <td class="py-3 px-3 text-slate-600">{{ $d->ttl ?? '-' }}</td>
@@ -401,11 +422,7 @@
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->tinggi_badan ? $d->tinggi_badan . ' cm' : '-' }}</td>
                                         <td class="py-3 px-3 text-center text-slate-700">{{ $d->berat_badan ? $d->berat_badan . ' kg' : '-' }}</td>
                                         <td class="py-3 px-3 text-slate-700">{{ $d->sekolah ?? '-' }}</td>
-                                        <td class="py-3 px-3 text-center">
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                                                {{ $d->kelas ?? '-' }}
-                                            </span>
-                                        </td>
+                                        <td class="py-3 px-3 text-center text-slate-700">{{ $d->kelas ?? '-' }}</td>
                                         <td class="py-3 px-3 text-center space-x-1.5">
                                             <button type="button"
                                                 onclick="editDataAtlet({{ $d->id }}, '{{ addslashes($d->name ?? '') }}', '{{ addslashes($d->nik ?? '') }}', '{{ addslashes($d->nisnas ?? '') }}', '{{ addslashes($d->ttl ?? '') }}', '{{ addslashes($d->phone ?? '') }}', '{{ addslashes($d->email ?? '') }}', '{{ $d->tinggi_badan ?? '' }}', '{{ $d->berat_badan ?? '' }}', '{{ addslashes($d->sekolah ?? '') }}', '{{ addslashes($d->kelas ?? '') }}')"
@@ -421,9 +438,12 @@
                                     </tr>
                                 @empty
                                     <tr id="empty-data-atlet-row">
-                                        <td colspan="11" class="py-6 text-center text-slate-400">Belum ada data atlet pada kelompok {{ $coachKelompok }}.</td>
+                                        <td colspan="12" class="py-6 text-center text-slate-400">Belum ada data atlet terdaftar.</td>
                                     </tr>
                                 @endforelse
+                                <tr id="empty-filter-data-atlet-row" class="hidden">
+                                    <td colspan="12" class="py-6 text-center text-slate-400">Tidak ada data atlet pada kelompok yang dipilih.</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -591,7 +611,7 @@
 
                                 <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        @if($p->file_data || $p->file_path)
+                                        @if($p->file_path || $p->file_name)
                                             <a href="{{ route('pelatih.downloadProgram', $p->id) }}" target="_blank" rel="noopener noreferrer"
                                                 class="inline-flex items-center space-x-1.5 bg-sky-50 hover:bg-[#0275d8] text-sky-700 hover:text-white text-xs font-semibold px-3.5 py-2 rounded-xl border border-sky-200 transition">
                                                 <i class="fa-solid fa-file-arrow-down"></i>
@@ -611,6 +631,162 @@
                                 Belum ada program latihan yang diupload.
                             </div>
                         @endforelse
+                    </div>
+                </section>
+
+                <!-- TAB: PENGAMBILAN WAKTU (STOPWATCH + AUTO SAVE) -->
+                @php
+                    $presentAthletes = ($athleteAttendances ?? collect())
+                        ->filter(fn ($a) => in_array(strtoupper((string) $a->status), ['HADIR', 'TELAT'], true) && $a->user)
+                        ->pluck('user.name')
+                        ->filter()
+                        ->unique()
+                        ->values();
+                @endphp
+                <section id="tab-stopwatch" class="dashboard-panel space-y-6 hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Kolom Kiri: Pilih Atlet Hadir (Multi-Select) -->
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">1. Pilih Atlet Hadir</h3>
+                                    <p class="text-xs text-slate-500">Bisa pilih lebih dari 1 atlet sekaligus ({{ $formattedDate ?? date('d F Y') }})</p>
+                                </div>
+                                <span id="sw-present-count" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-[#0275d8] border border-slate-200">
+                                    {{ $presentAthletes->count() }} Hadir
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[11px] text-slate-500">
+                                <span id="sw-selected-count" class="font-semibold text-[#0275d8]">0 atlet dipilih</span>
+                                <button type="button" onclick="clearAllStopwatchAthletes()" class="text-slate-500 hover:text-red-600 font-semibold transition">
+                                    Reset Pilihan
+                                </button>
+                            </div>
+
+                            <div id="sw-athlete-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-96 overflow-y-auto pr-1">
+                                @forelse($presentAthletes as $namaHadir)
+                                    <button type="button" onclick="pilihAtletStopwatch(this)" data-athlete-name="{{ $namaHadir }}"
+                                        class="sw-athlete-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#0275d8] hover:bg-sky-50/50 transition flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-slate-800 truncate">{{ $namaHadir }}</span>
+                                        <span class="text-[10px] font-semibold text-slate-400 shrink-0">Pilih</span>
+                                    </button>
+                                @empty
+                                    <div id="sw-empty-athletes" class="p-5 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+                                        <p class="text-xs font-semibold text-slate-600">Belum ada atlet yang tercatat hadir hari ini.</p>
+                                        <p class="text-[11px] text-slate-400">Catat presensi atlet terlebih dahulu di menu Kehadiran Atlet.</p>
+                                        <button type="button" onclick="switchTab('kehadiran-atlet')"
+                                            class="mt-1 inline-flex items-center gap-1.5 bg-[#0275d8] hover:bg-sky-600 text-white text-[11px] font-semibold px-3.5 py-2 rounded-xl transition">
+                                            <i class="fa-solid fa-clipboard-user"></i>
+                                            <span>Buka Kehadiran Atlet</span>
+                                        </button>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+
+                        <!-- Kolom Kanan: Master Stopwatch + Lintasan Split/Finish -->
+                        <div class="lg:col-span-7 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">2. Stopwatch Bersama &amp; Split</h3>
+                                <p class="text-xs text-slate-500">Tekan <strong>Start Semua</strong> untuk mulai bersama, lalu tekan <strong>Split</strong> pada lintasan atlet yang sudah finis — waktunya langsung berhenti &amp; tersimpan otomatis sementara waktu utama tetap berjalan untuk atlet lainnya</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <label for="sw_gaya" class="block font-semibold text-slate-700 mb-1">Gaya Renang</label>
+                                    <select id="sw_gaya" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500">
+                                        <option value="Gaya Bebas">Gaya Bebas</option>
+                                        <option value="Gaya Dada">Gaya Dada</option>
+                                        <option value="Gaya Punggung">Gaya Punggung</option>
+                                        <option value="Gaya Kupu-kupu">Gaya Kupu-kupu</option>
+                                        <option value="Gaya Ganti (IM)">Gaya Ganti (IM)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="sw_jarak" class="block font-semibold text-slate-700 mb-1">Jarak</label>
+                                    <select id="sw_jarak" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500">
+                                        <option value="25m">25m</option>
+                                        <option value="50m" selected>50m</option>
+                                        <option value="100m">100m</option>
+                                        <option value="200m">200m</option>
+                                        <option value="400m">400m</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="sw_keterangan" class="block font-semibold text-slate-700 mb-1">Keterangan</label>
+                                    <input type="text" id="sw_keterangan" value="Pengambilan Waktu Latihan" placeholder="Latihan / Uji Waktu"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500">
+                                </div>
+                            </div>
+
+                            <!-- Layar Master Stopwatch -->
+                            <div class="bg-[#0b2447] text-white rounded-2xl p-5 text-center space-y-3 shadow-inner">
+                                <p class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Waktu Utama</p>
+                                <div id="sw-display" class="text-4xl sm:text-5xl font-mono font-extrabold tracking-wider text-sky-300 py-1">
+                                    00:00.00
+                                </div>
+                                <p id="sw-status-msg" class="text-xs text-slate-300 min-h-[1rem]">
+                                    Pilih 1 atau beberapa atlet hadir di sebelah kiri, lalu tekan Start Semua.
+                                </p>
+
+                                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                                    <button type="button" id="sw-btn-toggle" onclick="toggleStopwatch()" disabled
+                                        class="inline-flex items-center justify-center gap-2 bg-[#0275d8] hover:bg-sky-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold px-6 py-2.5 rounded-xl transition shadow-md min-w-[165px]">
+                                        <i class="fa-solid fa-play"></i>
+                                        <span>Start Semua</span>
+                                    </button>
+                                    <button type="button" id="sw-btn-reset" onclick="resetStopwatch()"
+                                        class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-white/15 transition">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span>Reset</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Lintasan Atlet Terpilih (Split & Finish per Atlet) -->
+                            <div class="space-y-2">
+                                <p class="text-xs font-bold text-slate-700">Lintasan Atlet Terpilih</p>
+                                <div id="sw-active-lanes" class="space-y-2">
+                                    <div class="p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-400">
+                                        Belum ada atlet dipilih. Klik satu atau beberapa nama atlet di kolom kiri.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hasil Pengambilan Waktu Sesi Ini -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Hasil Pengambilan Waktu (Auto Save)</h3>
+                                <p class="text-xs text-slate-500">Rekor lama otomatis digantikan jika waktu baru lebih cepat</p>
+                            </div>
+                            <button type="button" onclick="switchTab('best-time')"
+                                class="text-xs font-semibold text-[#0275d8] hover:underline">
+                                Lihat Semua Best Time &rarr;
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs border-collapse whitespace-nowrap">
+                                <thead>
+                                    <tr class="border-b border-slate-100 text-slate-400 uppercase font-semibold">
+                                        <th class="pb-3 px-3">Nama Atlet</th>
+                                        <th class="pb-3 px-3">Gaya</th>
+                                        <th class="pb-3 px-3 text-center">Jarak</th>
+                                        <th class="pb-3 px-3 text-center">Waktu Split</th>
+                                        <th class="pb-3 px-3 text-center">Status Best Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sw-results-body" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr id="sw-empty-results">
+                                        <td colspan="5" class="py-6 text-center text-slate-400">Belum ada pengambilan waktu pada sesi ini.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
 
@@ -1129,8 +1305,8 @@
         </div>
     </div>
 
-    <!-- ExcelJS untuk Export Data Atlet + Foto ke .xlsx -->
-    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <!-- ExcelJS untuk Export Data Atlet + Foto ke .xlsx (defer agar tidak menghambat render) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
     <!-- JavaScript Terpisah -->
     <script src="/js/dashboard-theme.js?v={{ filemtime(public_path('js/dashboard-theme.js')) }}"></script>
